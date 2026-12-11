@@ -33,10 +33,17 @@ public final class BlockJson {
 
   private static JSONObject rowJson(MarkdownTable table, int row, Outcome outcome) {
     JSONArray cells = new JSONArray();
-    for (int column = 0; column < table.getColumnCountInRow(row); column++) {
+    int column = 0;
+    for (; column < table.getColumnCountInRow(row); column++) {
       CellRecord record = table.cellRecord(row, column);
       outcome.note(record);
       cells.put(cellJson(record, keptText(table, column, row), row + 1, column + 1));
+    }
+    for (int note = 0; note < table.notesOn(row); note++) {
+      CellRecord record = table.noteRecord(row, note);
+      outcome.note(record);
+      String words = table.noteWords(row, note);
+      cells.put(cellJson(record, words.isEmpty() ? null : words, row + 1, column + note + 1));
     }
     JSONObject recorded = new JSONObject().put("cells", cells);
     JSONArray nested = nested(table, row);

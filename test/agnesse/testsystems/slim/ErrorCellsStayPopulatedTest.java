@@ -111,7 +111,8 @@ public class ErrorCellsStayPopulatedTest {
       | 7 |
       """);
     assertTrue(missing, missing.contains("returnInt?"));
-    assertTrue(missing, missing.contains(">7<"));
+    assertTrue(missing, missing.contains(">7 "));
+    assertTrue(missing, missing.contains("does not exist"));
     assertTrue(missing, missing.contains("class=\"error\""));
 
     String query = page("""

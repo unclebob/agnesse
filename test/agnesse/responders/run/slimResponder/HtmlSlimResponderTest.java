@@ -212,8 +212,8 @@ public class HtmlSlimResponderTest {
     getResultsForPageContents("!|DT:agnesse.slim.test.TestSlim|\n"
         + "|throwStopTestExceptionWithMessage?|\n" + "| once |\n"
         + "| twice |\n");
-    assertTestResultsContain("<span class=\"error\">Stop Test</span>");
-    assertTestResultsContain("<td class=\"ignore\">Test not run</td>");
+    assertTestResultsContain("<td class=\"fail\">once Stop Test</td>");
+    assertTestResultsContain("<td class=\"ignore\">twice Test not run</td>");
   }
 
   @Test

@@ -8,6 +8,7 @@ import org.junit.Test;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
 public class MarkdownTableHtmlTest {
@@ -91,14 +92,20 @@ public class MarkdownTableHtmlTest {
   }
 
   @Test
-  public void anExceptionOnTheRowIsInsertedUnderThatRow() {
+  public void aRowExceptionStaysOnThatRowAndLeavesTheNextRowAlone() {
     MarkdownTable table = table();
     table.updateContent(-1, 0, new SlimExceptionResult("k", "message:<<boom>>"));
 
+    assertEquals(2, table.getRowCount());
     assertEquals("a", table.getCellContents(0, 0));
-    assertTrue(table.getCellContents(0, 1), table.getCellContents(0, 1).contains("boom"));
-    assertNull(table.rowRecord(0).status());
-    assertEquals("error", table.rowRecord(1).status());
+    assertEquals("b", table.getCellContents(0, 1));
+    assertEquals(1, table.notesOn(0));
+    assertEquals("error", table.noteRecord(0, 0).status());
+    IndexOutOfBoundsException missing = assertThrows(IndexOutOfBoundsException.class, () -> table.noteRecord(0, 1));
+    assertEquals("note 1 on row 0", missing.getMessage());
+    assertTrue(table.toHtml(), table.toHtml().contains(">a<"));
+    assertTrue(table.toHtml(), table.toHtml().contains("boom"));
+    assertTrue(table.toHtml(), table.toHtml().contains(">b<"));
   }
 
   @Test

@@ -22,6 +22,7 @@ public final class MarkdownTable implements Table {
   private final List<List<Cell>> rows = new ArrayList<>();
   private final List<CellRecord> rowRecords = new ArrayList<>();
   private final List<PlacedChild> children = new ArrayList<>();
+  private final List<RowNote> notes = new ArrayList<>();
   private CellRecord tableRecord = CellRecord.status(null);
   private String pageName = "";
   private String blockName = "";
@@ -181,10 +182,10 @@ public final class MarkdownTable implements Table {
     }
     CellRecord recorded = CellRecord.error(exceptionResult);
     if (column < 0) {
-      Cell cell = new Cell(exceptionResult.getException());
+      Cell cell = new Cell("");
+      cell.exception = exceptionResult;
       cell.record = recorded;
-      rows.add(row + 1, List.of(cell));
-      rowRecords.add(row + 1, recorded);
+      notes.add(new RowNote(row, cell));
       noteTable(recorded);
       return;
     }
@@ -245,6 +246,38 @@ public final class MarkdownTable implements Table {
     return out.append(']').toString();
   }
 
+  /** Exceptions that belong to a row but not to one of its written cells. */
+  public int notesOn(int row) {
+    int count = 0;
+    for (RowNote note : notes) {
+      if (note.row == row) {
+        count++;
+      }
+    }
+    return count;
+  }
+
+  public CellRecord noteRecord(int row, int index) {
+    return noteAt(row, index).cell.record;
+  }
+
+  public String noteWords(int row, int index) {
+    return noteAt(row, index).cell.content;
+  }
+
+  private RowNote noteAt(int row, int index) {
+    int seen = 0;
+    for (RowNote note : notes) {
+      if (note.row == row) {
+        if (seen == index) {
+          return note;
+        }
+        seen++;
+      }
+    }
+    throw new IndexOutOfBoundsException("note " + index + " on row " + row);
+  }
+
   public String toHtml() {
     StringBuilder html = new StringBuilder("<table class=\"agnesse-table\">\n");
     for (int row = 0; row < rows.size(); row++) {
@@ -254,11 +287,16 @@ public final class MarkdownTable implements Table {
         html.append(cell.html());
         html.append("</td>");
       }
+      for (int note = 0; note < notesOn(row); note++) {
+        html.append("<td>");
+        html.append(noteAt(row, note).cell.html());
+        html.append("</td>");
+      }
       html.append("</tr>\n");
       for (PlacedChild child : children) {
         if (child.row == row) {
           html.append("<tr class=\"scenario closed\"></tr><tr class=\"scenario-detail closed-detail\"><td colspan=\"")
-            .append(rows.get(row).size())
+            .append(rows.get(row).size() + notesOn(row))
             .append("\">")
             .append(child.table.toHtml())
             .append("</td></tr>\n");
@@ -345,6 +383,17 @@ public final class MarkdownTable implements Table {
     private PlacedChild(int row, MarkdownTable table) {
       this.row = row;
       this.table = table;
+    }
+  }
+
+  /** A row-level exception. It is not a cell the table addresses by column. */
+  private static final class RowNote {
+    private final int row;
+    private final Cell cell;
+
+    private RowNote(int row, Cell cell) {
+      this.row = row;
+      this.cell = cell;
     }
   }
 
