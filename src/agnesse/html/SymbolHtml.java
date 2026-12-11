@@ -21,12 +21,12 @@ public final class SymbolHtml {
     while (cursor != raw.length()) {
       int dollar = raw.indexOf('$', cursor);
       if (dollar == -1) {
-        html.append(escapeText(raw.substring(cursor)));
+        html.append(HtmlUtil.escapeHTML(raw.substring(cursor)));
         break;
       }
       int next = take(html, raw, dollar, cursor);
       if (next == -1) {
-        html.append(escapeText(raw.substring(cursor, dollar + 1)));
+        html.append(HtmlUtil.escapeHTML(raw.substring(cursor, dollar + 1)));
         cursor = dollar + 1;
       } else {
         cursor = next;
@@ -48,7 +48,7 @@ public final class SymbolHtml {
     if (close == null) {
       return -1;
     }
-    html.append(escapeText(raw.substring(cursor, dollar)));
+    html.append(HtmlUtil.escapeHTML(raw.substring(cursor, dollar)));
     html.append(span(named.visible(), shown(named.name, raw.substring(bracket + 1, close))));
     return close + 1;
   }
@@ -77,7 +77,7 @@ public final class SymbolHtml {
   }
 
   private static String span(String visible, String value) {
-    return "<span class=\"symbol\" title=\"" + escapeAttr(value) + "\">" + escapeText(visible) + "</span>";
+    return "<span class=\"symbol\" title=\"" + escapeAttr(value) + "\">" + HtmlUtil.escapeHTML(visible) + "</span>";
   }
 
   private static Name readName(String raw, int start) {
@@ -156,12 +156,8 @@ public final class SymbolHtml {
     return c >= '0' && c <= '9';
   }
 
-  private static String escapeText(String value) {
-    return HtmlUtil.escapeHTML(value);
-  }
-
   private static String escapeAttr(String value) {
-    return escapeText(value).replace("\"", "&quot;").replace("\r", "&#13;").replace("\n", "&#10;");
+    return HtmlUtil.escapeHTML(value).replace("\"", "&quot;").replace("\r", "&#13;").replace("\n", "&#10;");
   }
 
   private static final class Name {
