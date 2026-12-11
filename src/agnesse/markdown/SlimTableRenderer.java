@@ -15,10 +15,6 @@ import java.util.List;
 import java.util.Set;
 
 final class SlimTableRenderer implements NodeRenderer {
-  private static final String TOGGLE =
-    "<details class=\"scenario-call\"><summary><button type=\"button\" class=\"scenario-toggle\" aria-expanded=\"false\">"
-      + "<span class=\"when-closed\">▸</span><span class=\"when-open\">▾</span></button>";
-
   private final HtmlNodeRendererContext context;
   private final HtmlWriter writer;
   private final boolean testPage;
@@ -113,12 +109,11 @@ final class SlimTableRenderer implements NodeRenderer {
 
   private void writeRow(TableRow row, SlimMarkdownTable table, int index) {
     List<TableCell> cells = withoutTrailingEmpty(cells(row));
+    writeCellsRow(cells);
     ScenarioView.Scenario scenario = scenarios.match(table.type(), table.name(), index, texts(cells));
-    if (scenario == null) {
-      writeCellsRow(cells);
-      return;
+    if (scenario != null) {
+      writeSteps(scenario);
     }
-    writeWrapped(cells.size(), scenario, () -> writeCells(cells));
   }
 
   private void writeCellsRow(List<TableCell> cells) {
@@ -137,47 +132,33 @@ final class SlimTableRenderer implements NodeRenderer {
     }
   }
 
-  private void writeWrapped(int columns, ScenarioView.Scenario scenario, Runnable line) {
-    writer.raw("<tr><td colspan=\"" + columns + "\">");
-    writer.raw(TOGGLE);
-    writer.raw("<table class=\"agnesse-table scenario-line\"><tr>");
-    line.run();
-    writer.raw("</tr></table></summary><div class=\"scenario-body\">");
-    writeBody(scenario);
-    writer.raw("</div></details></td></tr>\n");
-  }
-
-  private void writeBody(ScenarioView.Scenario scenario) {
-    writer.raw("<table class=\"agnesse-table script\">\n");
-    if (!scenarios.enter(scenario.name())) {
-      writeFlat(scenario);
-      writer.raw("</table>\n");
-      return;
-    }
+  /** The call is already a row of this table. Its steps follow as more rows. */
+  private void writeSteps(ScenarioView.Scenario scenario) {
+    boolean open = scenarios.enter(scenario.name());
     try {
-      for (List<String> row : scenario.body()) {
-        writeBodyRow(row);
-      }
+      writeStepRows(scenario.body(), open);
     } finally {
-      scenarios.leave(scenario.name());
-    }
-    writer.raw("</table>\n");
-  }
-
-  private void writeFlat(ScenarioView.Scenario scenario) {
-    for (List<String> row : scenario.body()) {
-      writeTextRow(trimmed(row));
+      if (open) {
+        scenarios.leave(scenario.name());
+      }
     }
   }
 
-  private void writeBodyRow(List<String> row) {
-    List<String> cells = trimmed(row);
-    ScenarioView.Scenario nested = scenarios.match("script", "", 1, cells);
-    if (nested == null) {
+  private void writeStepRows(List<List<String>> rows, boolean nested) {
+    for (List<String> row : rows) {
+      List<String> cells = trimmed(row);
       writeTextRow(cells);
-      return;
+      if (nested) {
+        writeNested(cells);
+      }
     }
-    writeWrapped(cells.size(), nested, () -> writeTextCells(cells));
+  }
+
+  private void writeNested(List<String> cells) {
+    ScenarioView.Scenario scenario = scenarios.match("script", "", 1, cells);
+    if (scenario != null) {
+      writeSteps(scenario);
+    }
   }
 
   private void writeTextRow(List<String> cells) {

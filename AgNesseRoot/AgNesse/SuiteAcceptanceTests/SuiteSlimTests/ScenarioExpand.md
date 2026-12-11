@@ -4,7 +4,7 @@
   "help": null,
   "prune": false
 }
-A scenario call on the page, before the test is run, collapses to the steps in its definition. The toggle is the same one a result page uses. Nothing has passed or failed yet, so the call is not colored. `@name` stays as written.
+A scenario call on the page, before the test is run, is an ordinary row. The steps of its definition follow in that same table. Nothing is wrapped in a collapsible or a nested table, and nothing has passed or failed yet. `@name` stays as written.
 
 | scenario | greet | name |
 | --- | --- | --- |
@@ -35,9 +35,10 @@ A scenario call on the page, before the test is run, collapses to the steps in i
 
 | script | page driver |
 | --- |
-| ensure | bundled html contains; | AgNesse.SuiteAcceptanceTests.SuiteSlimTests.ScenarioExpand | class="scenario-toggle" |
-| ensure | bundled html contains; | AgNesse.SuiteAcceptanceTests.SuiteSlimTests.ScenarioExpand | class="when-closed">▸ |
-| ensure | bundled html contains; | AgNesse.SuiteAcceptanceTests.SuiteSlimTests.ScenarioExpand | class="scenario-body" |
-| ensure | bundled html contains; | AgNesse.SuiteAcceptanceTests.SuiteSlimTests.ScenarioExpand | <details class="scenario-call"> |
+| ensure | bundled html contains; | AgNesse.SuiteAcceptanceTests.SuiteSlimTests.ScenarioExpand | <tr><td data-slim="nest"> |
 | ensure | bundled html contains; | AgNesse.SuiteAcceptanceTests.SuiteSlimTests.ScenarioExpand | >library< |
 | ensure | bundled html contains; | AgNesse.SuiteAcceptanceTests.SuiteSlimTests.ScenarioExpand | hello @name |
+| reject | bundled html contains; | AgNesse.SuiteAcceptanceTests.SuiteSlimTests.ScenarioExpand | class="scenario-call" |
+| reject | bundled html contains; | AgNesse.SuiteAcceptanceTests.SuiteSlimTests.ScenarioExpand | class="scenario-toggle" |
+| reject | bundled html contains; | AgNesse.SuiteAcceptanceTests.SuiteSlimTests.ScenarioExpand | class="scenario-body" |
+| reject | bundled html contains; | AgNesse.SuiteAcceptanceTests.SuiteSlimTests.ScenarioExpand | class="agnesse-table scenario-line" |
