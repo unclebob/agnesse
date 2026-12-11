@@ -20,6 +20,26 @@ const root = path.resolve(__dirname, "../../../..");
 const scriptPath = path.join(root, "src/agnesse/resources/javascript/agnesse.js");
 const cssPath = path.join(root, "src/agnesse/resources/css/agnesse.css");
 
+function symbolEvent() {
+  return JSON.stringify({
+    event: "table-done",
+    path: "Suite.Child",
+    block: {
+      name: "script",
+      rows: [{ cells: [
+        {
+          status: "symbol",
+          symbol: "C1",
+          expected: "$C1=",
+          value: "{\"status\":\"rejected\",\"reason\":\"a < b\"}",
+        },
+        { value: "prefix $A->[1] and $B->[[x]]" },
+        { symbol: "SECRET_token", value: "hidden" },
+      ] }],
+    },
+  });
+}
+
 function pageHtml() {
   return `<!DOCTYPE html>
 <html><head><link rel="stylesheet" href="/agnesse.css"></head><body>
@@ -27,6 +47,7 @@ function pageHtml() {
 <script id="agnesse-events" type="text/plain">
 {"event":"page-started","path":"Suite.Child"}
 {"event":"table-done","path":"Suite.Child","origin":"SetUp","originPath":"Suite.SetUp","block":{"name":"import","status":"pass","rows":[{"cells":[{"status":"pass","expected":"x"}]}]}}
+${symbolEvent()}
 </script>
 <details class="agnesse-section agnesse-include" id="static">
 <summary><button type="button" class="disclosure" aria-expanded="false">&gt;</button><a href="Page">Page</a></summary>
@@ -460,6 +481,36 @@ test("enter and space on the disclosure toggle a section in Chrome", async (t) =
     const renderedClosed = await focusAndPress(send, "#test-results .disclosure", " ");
     assert.equal(renderedClosed.open, false);
     assert.equal(renderedClosed.expanded, "false");
+
+    const symbols = await evaluate(send, `(() => {
+      const cells = Array.from(document.querySelectorAll("#test-results table.script td"));
+      return cells.map((td) => ({
+        text: td.textContent,
+        marks: Array.from(td.querySelectorAll("span.symbol")).map((span) => ({
+          text: span.textContent,
+          title: span.getAttribute("title"),
+          cursor: getComputedStyle(span).cursor,
+          border: getComputedStyle(span).borderBottomStyle,
+        })),
+      }));
+    })()`);
+    assert.equal(symbols.length, 3);
+    assert.equal(symbols[0].text, "$C1=");
+    assert.equal(symbols[0].marks[0].title, "{\"status\":\"rejected\",\"reason\":\"a < b\"}");
+    assert.equal(symbols[0].text.includes("rejected"), false);
+    assert.equal(symbols[1].text, "prefix $A and $B");
+    assert.equal(symbols[1].marks[0].title, "1");
+    assert.equal(symbols[1].marks[1].title, "[x]");
+    assert.equal(symbols[1].text.includes("[x]"), false);
+    assert.equal(symbols[2].text, "$SECRET_token");
+    assert.equal(symbols[2].marks[0].title, "*****");
+    assert.equal(symbols[2].text.includes("hidden"), false);
+    symbols.forEach((cell) => {
+      cell.marks.forEach((mark) => {
+        assert.equal(mark.cursor, "help");
+        assert.equal(mark.border, "dotted");
+      });
+    });
   });
 });
 
