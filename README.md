@@ -166,7 +166,7 @@ A script table against `agnesse.fixtures.JavaProperties` can read `java.specific
 
 Port `1` means the protocol is stdin and stdout. Any other port is a socket on `127.0.0.1`. The default port is `1`.
 
-The shipped example is `AgNesseRoot/files/agnesse/tiny_slim.py`. It answers `world` from `hello`:
+The fixture server is `slim/python/slim.py`. It loads a Python class named `module.Class`, after an `import` of a directory or a module prefix. `AgNesseRoot/files/agnesse/tiny_slim.py` is the small protocol demo the property and sequence pages still call. It answers `world` from `hello` and does not load a fixture:
 
 ````
 ```agnesse
@@ -719,7 +719,7 @@ The in-wiki guide is `AgNesseRoot/AgNesse/UserGuide.md`, wiki path [`AgNesse.Use
 | [JavaSlim](AgNesseRoot/AgNesse/SuiteAcceptanceTests/SuiteUserGuide/JavaSlim.md) | the default Java Slim process |
 | [Property](AgNesseRoot/AgNesse/SuiteAcceptanceTests/SuiteUserGuide/Property.md) | property tables |
 | [Sequence](AgNesseRoot/AgNesse/SuiteAcceptanceTests/SuiteUserGuide/Sequence.md) | sequence tables |
-| [PythonSlim](AgNesseRoot/AgNesse/SuiteAcceptanceTests/SuiteUserGuide/PythonSlim.md) | `COMMAND_PATTERN` for a non-Java Slim server |
+| [PythonSlim](AgNesseRoot/AgNesse/SuiteAcceptanceTests/SuiteUserGuide/PythonSlim.md) | `slim/python/slim.py` loads Python fixtures |
 | [CommandLine](AgNesseRoot/AgNesse/SuiteAcceptanceTests/SuiteUserGuide/CommandLine.md) | `-c`, JSON, `--rerun-failures` |
 | [Mcp](AgNesseRoot/AgNesse/SuiteAcceptanceTests/SuiteUserGuide/Mcp.md) | `-mcp` |
 | [JsonErrors](AgNesseRoot/AgNesse/SuiteAcceptanceTests/SuiteUserGuide/JsonErrors.md) | JSON error objects |

@@ -208,6 +208,12 @@ task pythonSlimTest(type: Exec) {
   commandLine 'python3', 'test/agnesse/files/tiny_slim_test.py'
 }
 
+task pythonSlimServerTest(type: Exec) {
+  group = 'verification'
+  description = 'Run the Python Slim server tests.'
+  commandLine 'python3', 'slim/python/test_slim.py'
+}
+
 task goSlimTest(type: Exec) {
   group = 'verification'
   description = 'Run the Go Slim server tests.'
@@ -237,7 +243,7 @@ task clojureSlimTest(type: Exec) {
 }
 
 test {
-  dependsOn copyRuntimeLibs, javascriptTest, pythonSlimTest, goSlimTest, rustSlimTest, tsSlimTest, clojureSlimTest
+  dependsOn copyRuntimeLibs, javascriptTest, pythonSlimTest, pythonSlimServerTest, goSlimTest, rustSlimTest, tsSlimTest, clojureSlimTest
   maxParallelForks = 1
   finalizedBy jacocoTestReport
 }
