@@ -17,6 +17,10 @@ public class ResultView {
     return html(sent);
   }
 
+  public boolean renderedResultContains(String text) throws Exception {
+    return text != null && renderedResult().contains(text);
+  }
+
   static String html(String sent) {
     StringBuilder body = new StringBuilder();
     String text = JsonBody.parse(sent).text();

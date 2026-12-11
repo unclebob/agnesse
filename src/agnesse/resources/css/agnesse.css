@@ -32,6 +32,22 @@ td, th { border: 1px solid #ccc; padding: 0.25rem 0.5rem; vertical-align: top; }
 .error, .exception { background: #fc9; }
 .ignore { background: #ddd; }
 span.symbol { border-bottom: 1px dotted #666; cursor: help; }
+.symbol-tip {
+  display: none;
+  position: fixed;
+  z-index: 30;
+  max-width: min(36rem, calc(100vw - 1rem));
+  padding: 0.35rem 0.55rem;
+  border-radius: 0.25rem;
+  background: #1d1d1d;
+  color: #fff;
+  font: 13px/1.35 ui-monospace, monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+.symbol-tip.shown { display: block; }
 .selected-error { outline: 2px solid #c30; }
 .agnesse-table { border-left: 4px solid #888; }
 .agnesse-table.decision { border-left-color: #36a; }

@@ -12,7 +12,8 @@ public class SymbolHtmlTest {
   public void anAssignmentShowsTheWikiSpellingAndTheValueOnHover() {
     String html = SymbolHtml.assigned("C1", HOBBS, "$C1=");
 
-    assertEquals("<span class=\"symbol\" title=\"" + quoted(HOBBS) + "\">$C1=</span>", html);
+    assertEquals("<span class=\"symbol\" tabindex=\"0\" data-value=\"" + quoted(HOBBS) + "\">$C1=</span>", html);
+    assertFalse(html.contains("title="));
     assertFalse(html.contains("<-["));
   }
 
@@ -90,7 +91,7 @@ public class SymbolHtmlTest {
   }
 
   private static String span(String visible, String value) {
-    return "<span class=\"symbol\" title=\"" + attr(value) + "\">" + visible + "</span>";
+    return "<span class=\"symbol\" tabindex=\"0\" data-value=\"" + attr(value) + "\">" + visible + "</span>";
   }
 
   private static String quoted(String value) {

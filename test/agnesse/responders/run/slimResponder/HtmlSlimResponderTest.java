@@ -242,9 +242,9 @@ public class HtmlSlimResponderTest {
     getResultsForPageContents("!|DT:agnesse.slim.test.TestSlim|\n"
         + "|string|getStringArg?|\n" + "|Bob|$V=|\n" + "|$V|$V|\n");
     assertEquals("$V=", unescape(HtmlCells.cell(testResults, 0, 2, 1)));
-    assertTrue(HtmlCells.raw(testResults, 0, 2, 1), HtmlCells.raw(testResults, 0, 2, 1).contains("title=\"Bob\""));
+    assertTrue(HtmlCells.raw(testResults, 0, 2, 1), HtmlCells.raw(testResults, 0, 2, 1).contains("data-value=\"Bob\""));
     assertEquals("$V", unescape(HtmlCells.cell(testResults, 0, 3, 0)));
-    assertTrue(HtmlCells.raw(testResults, 0, 3, 0), HtmlCells.raw(testResults, 0, 3, 0).contains("title=\"Bob\""));
+    assertTrue(HtmlCells.raw(testResults, 0, 3, 0), HtmlCells.raw(testResults, 0, 3, 0).contains("data-value=\"Bob\""));
     assertFalse(unescape(testResults).contains("$V<-["));
     assertFalse(unescape(testResults).contains("$V->["));
   }
@@ -259,11 +259,11 @@ public class HtmlSlimResponderTest {
         + "|string|getStringArg?|\n" + "|3|$A=|\n" + "|2|<$A|\n" + "|5|$B=|\n"
         + "|4|$A<_<$B|\n");
     assertEquals("2<$A", unescape(HtmlCells.cell(testResults, 0, 3, 1)));
-    assertTrue(HtmlCells.raw(testResults, 0, 3, 1), HtmlCells.raw(testResults, 0, 3, 1).contains("title=\"3\""));
+    assertTrue(HtmlCells.raw(testResults, 0, 3, 1), HtmlCells.raw(testResults, 0, 3, 1).contains("data-value=\"3\""));
     String range = unescape(HtmlCells.cell(testResults, 0, 5, 1));
     assertTrue(range, range.contains("$A") && range.contains("$B") && !range.contains("->["));
     String rawRange = HtmlCells.raw(testResults, 0, 5, 1);
-    assertTrue(rawRange, rawRange.contains("title=\"3\"") && rawRange.contains("title=\"5\""));
+    assertTrue(rawRange, rawRange.contains("data-value=\"3\"") && rawRange.contains("data-value=\"5\""));
     assertTrue(testResults.contains("class=\"pass\""));
   }
 

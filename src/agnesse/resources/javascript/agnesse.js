@@ -159,7 +159,73 @@ const escapeAttr = function (value) {
 };
 
 const symbolSpan = function (visible, value) {
-  return "<span class=\"symbol\" title=\"" + escapeAttr(value) + "\">" + escapeHtml(visible) + "</span>";
+  return "<span class=\"symbol\" tabindex=\"0\" data-value=\"" + escapeAttr(value) + "\">"
+    + escapeHtml(visible) + "</span>";
+};
+
+const symbolFrom = function (event) {
+  var target = event.target;
+  if (!target || !target.closest) return null;
+  return target.closest("span.symbol");
+};
+
+const symbolValue = function (span) {
+  if (!span || !span.getAttribute) return null;
+  var value = span.getAttribute("data-value");
+  if (value == null) return null;
+  return value;
+};
+
+const tipNode = function () {
+  var tip = document.getElementById("symbol-tip");
+  if (tip) return tip;
+  tip = document.createElement("div");
+  tip.id = "symbol-tip";
+  tip.className = "symbol-tip";
+  tip.setAttribute("role", "tooltip");
+  document.body.appendChild(tip);
+  return tip;
+};
+
+const moveTip = function (tip, anchor) {
+  tip.style.left = anchor.left + "px";
+  tip.style.top = (anchor.bottom + 4) + "px";
+  fitTip(tip, anchor);
+};
+
+const fitTip = function (tip, anchor) {
+  var box = tip.getBoundingClientRect();
+  if (box.right > window.innerWidth) {
+    tip.style.left = Math.max(4, window.innerWidth - box.width - 4) + "px";
+  }
+  if (box.bottom > window.innerHeight) {
+    tip.style.top = Math.max(4, anchor.top - box.height - 4) + "px";
+  }
+};
+
+const showSymbolTip = function (span) {
+  var value = symbolValue(span);
+  if (value == null) return;
+  var tip = tipNode();
+  tip.textContent = value;
+  tip.classList.add("shown");
+  moveTip(tip, span.getBoundingClientRect());
+};
+
+const hideSymbolTip = function (span, next) {
+  if (!span) return;
+  if (next && span.contains && span.contains(next)) return;
+  var tip = document.getElementById("symbol-tip");
+  if (!tip) return;
+  tip.classList.remove("shown");
+};
+
+const onSymbolOver = function (event) {
+  showSymbolTip(symbolFrom(event));
+};
+
+const onSymbolOut = function (event) {
+  hideSymbolTip(symbolFrom(event), event.relatedTarget);
 };
 
 const secretName = function (name) {
@@ -420,11 +486,22 @@ const wireDisclosures = function (scope) {
     return node;
   }
 
+  function tableWidth(rows) {
+    var width = 1;
+    rows.forEach(function (row) {
+      var count = (row.cells || []).length;
+      if (count > width) width = count;
+    });
+    return width;
+  }
+
   function renderBlock(block) {
     var type = block.name ? " " + block.name : "";
     var table = el("table", "agnesse-table" + type);
-    (block.rows || []).forEach(function (row) {
-      table.appendChild(row.scenario ? scenarioRow(row) : plainRow(row));
+    var rows = block.rows || [];
+    var width = tableWidth(rows);
+    rows.forEach(function (row) {
+      table.appendChild(row.scenario ? scenarioRow(row, width) : plainRow(row));
     });
     return table;
   }
@@ -447,8 +524,7 @@ const wireDisclosures = function (scope) {
     return td;
   }
 
-  function scenarioRow(row) {
-    var cells = row.cells || [];
+  function scenarioRow(row, width) {
     var details = el("details", scenarioClass(row.scenario.status));
     var summary = el("summary");
     var button = el("button", "scenario-toggle", null);
@@ -467,7 +543,7 @@ const wireDisclosures = function (scope) {
     });
     details.appendChild(body);
     var td = el("td", "", null);
-    td.colSpan = cells.length > 0 ? cells.length : 1;
+    td.colSpan = width;
     td.appendChild(details);
     var tr = document.createElement("tr");
     tr.appendChild(td);
@@ -699,6 +775,10 @@ const wireDisclosures = function (scope) {
   };
 
   document.addEventListener("click", toggleScenario);
+  document.addEventListener("mouseover", onSymbolOver);
+  document.addEventListener("mouseout", onSymbolOut);
+  document.addEventListener("focusin", onSymbolOver);
+  document.addEventListener("focusout", onSymbolOut);
 
   document.addEventListener("DOMContentLoaded", function () {
     wireDisclosures(document);

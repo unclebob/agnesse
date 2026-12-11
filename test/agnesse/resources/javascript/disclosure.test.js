@@ -16,7 +16,8 @@ const CHROME_CANDIDATES = [
   "/Applications/Chromium.app/Contents/MacOS/Chromium",
 ];
 
-const root = path.resolve(__dirname, "../../../..");
+// Mutation workers overlay the source through the working directory.
+const root = process.cwd();
 const scriptPath = path.join(root, "src/agnesse/resources/javascript/agnesse.js");
 const cssPath = path.join(root, "src/agnesse/resources/css/agnesse.css");
 
@@ -422,6 +423,45 @@ async function sectionView(send, name) {
   })()`);
 }
 
+async function hoverSymbol(send, index) {
+  const found = await evaluate(send, `(() => {
+    const span = document.querySelectorAll("#test-results span.symbol")[${index}];
+    if (!span) return false;
+    span.dispatchEvent(new MouseEvent("mouseover", { bubbles: true }));
+    return true;
+  })()`);
+  assert.equal(found, true, "symbol is on the page");
+  return symbolTip(send, index);
+}
+
+async function focusSymbol(send) {
+  await evaluate(send, "document.querySelector('#test-results span.symbol').focus()");
+  return symbolTip(send, 0);
+}
+
+async function symbolTip(send, index) {
+  return evaluate(send, `(() => {
+    const span = document.querySelectorAll("#test-results span.symbol")[${index}];
+    const tip = document.getElementById("symbol-tip");
+    const style = tip && getComputedStyle(tip);
+    const rect = tip && tip.getBoundingClientRect();
+    const table = span && span.closest("table");
+    return {
+      text: span && span.textContent,
+      value: span && span.getAttribute("data-value"),
+      shown: Boolean(tip && tip.classList.contains("shown")),
+      display: style && style.display,
+      position: style && style.position,
+      whiteSpace: style && style.whiteSpace,
+      wrap: style && style.overflowWrap,
+      parent: tip && tip.parentNode && tip.parentNode.tagName,
+      inTable: Boolean(tip && table && table.contains(tip)),
+      width: rect ? rect.width : 0,
+      top: rect ? rect.top : -1,
+    };
+  })()`);
+}
+
 async function clickBox(send, box) {
   await send("Input.dispatchMouseEvent", {
     type: "mousePressed", x: box.x, y: box.y, button: "left", clickCount: 1,
@@ -488,7 +528,9 @@ test("enter and space on the disclosure toggle a section in Chrome", async (t) =
         text: td.textContent,
         marks: Array.from(td.querySelectorAll("span.symbol")).map((span) => ({
           text: span.textContent,
+          value: span.getAttribute("data-value"),
           title: span.getAttribute("title"),
+          tab: span.getAttribute("tabindex"),
           cursor: getComputedStyle(span).cursor,
           border: getComputedStyle(span).borderBottomStyle,
         })),
@@ -496,21 +538,38 @@ test("enter and space on the disclosure toggle a section in Chrome", async (t) =
     })()`);
     assert.equal(symbols.length, 3);
     assert.equal(symbols[0].text, "$C1=");
-    assert.equal(symbols[0].marks[0].title, "{\"status\":\"rejected\",\"reason\":\"a < b\"}");
+    assert.equal(symbols[0].marks[0].value, "{\"status\":\"rejected\",\"reason\":\"a < b\"}");
+    assert.equal(symbols[0].marks[0].title, null);
     assert.equal(symbols[0].text.includes("rejected"), false);
     assert.equal(symbols[1].text, "prefix $A and $B");
-    assert.equal(symbols[1].marks[0].title, "1");
-    assert.equal(symbols[1].marks[1].title, "[x]");
+    assert.equal(symbols[1].marks[0].value, "1");
+    assert.equal(symbols[1].marks[1].value, "[x]");
     assert.equal(symbols[1].text.includes("[x]"), false);
     assert.equal(symbols[2].text, "$SECRET_token");
-    assert.equal(symbols[2].marks[0].title, "*****");
+    assert.equal(symbols[2].marks[0].value, "*****");
     assert.equal(symbols[2].text.includes("hidden"), false);
     symbols.forEach((cell) => {
       cell.marks.forEach((mark) => {
         assert.equal(mark.cursor, "help");
         assert.equal(mark.border, "dotted");
+        assert.equal(mark.title, null);
+        assert.equal(mark.tab, "0");
       });
     });
+
+    const hovered = await hoverSymbol(send, 0);
+    assert.equal(hovered.text, "$C1=");
+    assert.equal(hovered.shown, true);
+    assert.equal(hovered.display, "block");
+    assert.equal(hovered.position, "fixed");
+    assert.equal(hovered.whiteSpace, "pre-wrap");
+    assert.equal(hovered.parent, "BODY");
+    assert.equal(hovered.inTable, false);
+    assert.ok(hovered.width > 0);
+    assert.ok(hovered.top >= 0);
+    const focused = await focusSymbol(send);
+    assert.equal(focused.shown, true);
+    assert.equal(focused.value, hovered.value);
   });
 });
 

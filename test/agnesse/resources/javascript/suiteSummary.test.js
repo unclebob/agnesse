@@ -149,6 +149,17 @@ function createElement(tag) {
   el.scrollIntoView = (options) => {
     el.scrolled = options;
   };
+  el.contains = (node) => {
+    let current = node;
+    while (current) {
+      if (current === el) return true;
+      current = current.parentNode;
+    }
+    return false;
+  };
+  el.getBoundingClientRect = () => el.box || {
+    left: 0, top: 0, right: 8, bottom: 8, width: 8, height: 8,
+  };
   return el;
 }
 
@@ -199,6 +210,9 @@ function render(events, prepare, streamed) {
   if (!streamed) {
     events.forEach((event) => context.AgNesseResults.apply(event));
   }
+  context.innerWidth = 800;
+  context.innerHeight = 600;
+  view.window = context;
   view.apply = (event) => context.AgNesseResults.apply(event);
   view.resultsApi = context.AgNesseResults;
   view.onbeforeunload = context.onbeforeunload;
@@ -960,13 +974,13 @@ test("a symbol cell masks a secret and shows an ordinary value", () => {
     },
   ]);
   const cells = view.results.querySelectorAll("td");
-  assert.equal(cells[0].innerHTML, "<span class=\"symbol\" title=\"*****\">$SECRET_token</span>");
+  assert.equal(cells[0].innerHTML, "<span class=\"symbol\" tabindex=\"0\" data-value=\"*****\">$SECRET_token</span>");
   assert.equal(cells[0].innerHTML.includes("hidden"), false);
-  assert.equal(cells[1].innerHTML, "<span class=\"symbol\" title=\"4\">$count=</span>");
+  assert.equal(cells[1].innerHTML, "<span class=\"symbol\" tabindex=\"0\" data-value=\"4\">$count=</span>");
   assert.equal(cells[1].innerHTML.includes("<-["), false);
-  assert.equal(cells[2].innerHTML, "<span class=\"symbol\" title=\"1\">$count</span>");
-  assert.equal(cells[3].innerHTML, "<span class=\"symbol\" title=\"\">$plain</span>");
-  assert.equal(cells[4].innerHTML, "<span class=\"symbol\" title=\"shown\">$SECRETx</span>");
+  assert.equal(cells[2].innerHTML, "<span class=\"symbol\" tabindex=\"0\" data-value=\"1\">$count</span>");
+  assert.equal(cells[3].innerHTML, "<span class=\"symbol\" tabindex=\"0\" data-value=\"\">$plain</span>");
+  assert.equal(cells[4].innerHTML, "<span class=\"symbol\" tabindex=\"0\" data-value=\"shown\">$SECRETx</span>");
   assert.equal(view.results.querySelector("a").textContent, "Library");
 });
 
@@ -979,7 +993,7 @@ test("a symbol cell keeps an error beside the name", () => {
       block: { rows: [{ cells: [{ symbol: "count", value: "4", error: { message: "<boom>" } }] }] },
     },
   ]);
-  assert.equal(view.results.querySelector("td").innerHTML, "<span class=\"symbol\" title=\"4\">$count</span> &lt;boom&gt;");
+  assert.equal(view.results.querySelector("td").innerHTML, "<span class=\"symbol\" tabindex=\"0\" data-value=\"4\">$count</span> &lt;boom&gt;");
 });
 
 test("several symbols in one cell hover their own values", () => {
@@ -1022,24 +1036,24 @@ test("several symbols in one cell hover their own values", () => {
   ]);
   const cells = view.results.querySelectorAll("td");
   const title = hobbs.replace(/"/g, "&quot;");
-  assert.equal(cells[0].innerHTML, `<span class="symbol" title="${title}">$C1=</span>`);
+  assert.equal(cells[0].innerHTML, `<span class="symbol" tabindex="0" data-value="${title}">$C1=</span>`);
   assert.equal(cells[0].innerHTML.includes("<-["), false);
-  assert.equal(cells[1].innerHTML, "prefix <span class=\"symbol\" title=\"1\">$A</span> and <span class=\"symbol\" title=\"2\">$B</span>");
-  assert.equal(cells[2].innerHTML, "seen <span class=\"symbol\" title=\"[a, b]\">$list</span>!");
-  assert.equal(cells[3].innerHTML, "<span class=\"symbol\" title=\"&quot;hi&quot;\">$Q</span>");
-  assert.equal(cells[4].innerHTML, "<span class=\"symbol\" title=\"&lt;b&gt;\">$S</span>");
-  assert.equal(cells[5].innerHTML, "<span class=\"symbol\" title=\"a&#10;b\">$N</span>");
-  assert.equal(cells[6].innerHTML, "<span class=\"symbol\" title=\"a&#13;&#10;b\">$R</span>");
-  assert.equal(cells[7].innerHTML, "<span class=\"symbol\" title=\"a&amp;b\">$Amp</span>");
-  assert.equal(cells[8].innerHTML, "<span class=\"symbol\" title=\"0\">$A0</span>");
-  assert.equal(cells[9].innerHTML, "<span class=\"symbol\" title=\"9\">$A1</span>");
-  assert.equal(cells[10].innerHTML, "<span class=\"symbol\" title=\"9\">$A9</span>");
-  assert.equal(cells[11].innerHTML, "<span class=\"symbol\" title=\"1\">$A_b</span>");
-  assert.equal(cells[12].innerHTML, "<span class=\"symbol\" title=\"*****\">$`SECRET_token`</span>");
+  assert.equal(cells[1].innerHTML, "prefix <span class=\"symbol\" tabindex=\"0\" data-value=\"1\">$A</span> and <span class=\"symbol\" tabindex=\"0\" data-value=\"2\">$B</span>");
+  assert.equal(cells[2].innerHTML, "seen <span class=\"symbol\" tabindex=\"0\" data-value=\"[a, b]\">$list</span>!");
+  assert.equal(cells[3].innerHTML, "<span class=\"symbol\" tabindex=\"0\" data-value=\"&quot;hi&quot;\">$Q</span>");
+  assert.equal(cells[4].innerHTML, "<span class=\"symbol\" tabindex=\"0\" data-value=\"&lt;b&gt;\">$S</span>");
+  assert.equal(cells[5].innerHTML, "<span class=\"symbol\" tabindex=\"0\" data-value=\"a&#10;b\">$N</span>");
+  assert.equal(cells[6].innerHTML, "<span class=\"symbol\" tabindex=\"0\" data-value=\"a&#13;&#10;b\">$R</span>");
+  assert.equal(cells[7].innerHTML, "<span class=\"symbol\" tabindex=\"0\" data-value=\"a&amp;b\">$Amp</span>");
+  assert.equal(cells[8].innerHTML, "<span class=\"symbol\" tabindex=\"0\" data-value=\"0\">$A0</span>");
+  assert.equal(cells[9].innerHTML, "<span class=\"symbol\" tabindex=\"0\" data-value=\"9\">$A1</span>");
+  assert.equal(cells[10].innerHTML, "<span class=\"symbol\" tabindex=\"0\" data-value=\"9\">$A9</span>");
+  assert.equal(cells[11].innerHTML, "<span class=\"symbol\" tabindex=\"0\" data-value=\"1\">$A_b</span>");
+  assert.equal(cells[12].innerHTML, "<span class=\"symbol\" tabindex=\"0\" data-value=\"*****\">$`SECRET_token`</span>");
   assert.equal(cells[12].innerHTML.includes("hidden"), false);
-  assert.equal(cells[13].innerHTML, "<span class=\"symbol\" title=\"noir\">$\u00e9</span>");
-  assert.equal(cells[14].innerHTML, "<span class=\"symbol\" title=\"5\">$`hobbs out`</span>");
-  assert.equal(cells[15].innerHTML, "<span class=\"symbol\" title=\"*****\">$SECRET_token</span> <span class=\"symbol\" title=\"4\">$count</span>");
+  assert.equal(cells[13].innerHTML, "<span class=\"symbol\" tabindex=\"0\" data-value=\"noir\">$\u00e9</span>");
+  assert.equal(cells[14].innerHTML, "<span class=\"symbol\" tabindex=\"0\" data-value=\"5\">$`hobbs out`</span>");
+  assert.equal(cells[15].innerHTML, "<span class=\"symbol\" tabindex=\"0\" data-value=\"*****\">$SECRET_token</span> <span class=\"symbol\" tabindex=\"0\" data-value=\"4\">$count</span>");
   assert.equal(cells[15].innerHTML.includes("hidden"), false);
   assert.equal(cells[16].textContent, "$A->[no end");
   assert.equal(cells[16].innerHTML, undefined);
@@ -1049,16 +1063,150 @@ test("several symbols in one cell hover their own values", () => {
   assert.equal(cells[18].innerHTML, undefined);
   assert.equal(cells[19].textContent, "$5->[9]");
   assert.equal(cells[19].innerHTML, undefined);
-  assert.equal(cells[20].innerHTML, "cost $5 then <span class=\"symbol\" title=\"1\">$A</span>");
+  assert.equal(cells[20].innerHTML, "cost $5 then <span class=\"symbol\" tabindex=\"0\" data-value=\"1\">$A</span>");
   assert.equal(cells[21].textContent, "$``->[x]");
   assert.equal(cells[21].innerHTML, undefined);
   assert.equal(cells[22].textContent, "1 < 0");
   assert.equal(cells[22].innerHTML, undefined);
-  assert.equal(cells[23].innerHTML, "<span class=\"fail\">[no] expected [prefix <span class=\"symbol\" title=\"1\">$A</span>]</span>");
-  assert.equal(cells[24].innerHTML, "<span class=\"symbol\" title=\"7\">$C1</span>");
+  assert.equal(cells[23].innerHTML, "<span class=\"fail\">[no] expected [prefix <span class=\"symbol\" tabindex=\"0\" data-value=\"1\">$A</span>]</span>");
+  assert.equal(cells[24].innerHTML, "<span class=\"symbol\" tabindex=\"0\" data-value=\"7\">$C1</span>");
   const css = fs.readFileSync(cssPath, "utf8");
   assert.match(css, /span\.symbol \{[^}]*border-bottom:[^}]*dotted/);
   assert.match(css, /span\.symbol \{[^}]*cursor:\s*help/);
+  assert.match(css, /\.symbol-tip \{[^}]*position:\s*fixed/);
+  assert.match(css, /\.symbol-tip \{[^}]*white-space:\s*pre-wrap/);
+  assert.match(css, /\.symbol-tip\.shown \{[^}]*display:\s*block/);
+  assert.equal(cells[0].innerHTML.includes("title="), false);
+});
+
+test("a symbol tooltip shows at once and is not clipped to the cell", () => {
+  const view = render([
+    { event: "page-started", path: "Suite.Page" },
+    { event: "table-done", path: "Suite.Page", block: { rows: [{ cells: [{ value: "x" }] }] } },
+  ]);
+  const span = createElement("span");
+  span.className = "symbol";
+  span.setAttribute("tabindex", "0");
+  span.setAttribute("data-value", "{\n\"status\": \"rejected\"}");
+  span.box = { left: 12, top: 8, right: 40, bottom: 20, width: 28, height: 12 };
+  view.results.appendChild(span);
+
+  view.document.dispatchEvent({ type: "mouseover" });
+  view.document.dispatchEvent({ type: "mouseover", target: {} });
+  view.document.dispatchEvent({ type: "mouseout" });
+  view.document.dispatchEvent({ type: "mouseout", target: {} });
+  assert.equal(view.document.getElementById("symbol-tip"), null);
+
+  const bare = createElement("span");
+  bare.className = "symbol";
+  view.document.dispatchEvent({ type: "mouseover", target: bare });
+  assert.equal(view.document.getElementById("symbol-tip"), null);
+
+  view.document.dispatchEvent({ type: "mouseout", target: span });
+  view.document.dispatchEvent({ type: "mouseover", target: span });
+  const tip = view.document.getElementById("symbol-tip");
+  assert.equal(tip.textContent, "{\n\"status\": \"rejected\"}");
+  assert.equal(tip.classList.contains("shown"), true);
+  assert.equal(tip.parentNode, view.document.body);
+  assert.equal(tip.style.left, "12px");
+  assert.equal(tip.style.top, "24px");
+  assert.equal(span.getAttribute("title"), undefined);
+
+  view.document.dispatchEvent({ type: "mouseover", target: span });
+  assert.equal(view.document.getElementById("symbol-tip"), tip);
+
+  const child = createElement("span");
+  span.appendChild(child);
+  view.document.dispatchEvent({ type: "mouseout", target: span, relatedTarget: child });
+  assert.equal(tip.classList.contains("shown"), true);
+  view.document.dispatchEvent({ type: "mouseout", target: span, relatedTarget: view.document.body });
+  assert.equal(tip.classList.contains("shown"), false);
+
+  view.document.dispatchEvent({ type: "focusin", target: span });
+  assert.equal(tip.classList.contains("shown"), true);
+  view.document.dispatchEvent({ type: "focusout", target: span });
+  assert.equal(tip.classList.contains("shown"), false);
+});
+
+test("a symbol tooltip that only touches the window edge stays put", () => {
+  const view = render([]);
+  const span = createElement("span");
+  span.className = "symbol";
+  span.setAttribute("data-value", "edge");
+  span.box = { left: 10, top: 10, right: 40, bottom: 20, width: 30, height: 10 };
+  const realCreate = view.document.createElement;
+  view.document.createElement = (tag) => {
+    const el = realCreate(tag);
+    if (tag === "div") {
+      el.getBoundingClientRect = () => ({
+        left: 10, top: 24, right: 800, bottom: 600, width: 100, height: 20,
+      });
+    }
+    return el;
+  };
+  view.window.innerWidth = 800;
+  view.window.innerHeight = 600;
+  view.document.dispatchEvent({ type: "mouseover", target: span });
+  const tip = view.document.getElementById("symbol-tip");
+  assert.equal(tip.style.left, "10px");
+  assert.equal(tip.style.top, "24px");
+});
+
+test("a symbol tooltip moves back inside the window", () => {
+  const view = render([]);
+  const span = createElement("span");
+  span.className = "symbol";
+  span.setAttribute("data-value", "012345678901234567890123456789");
+  span.box = { left: 760, top: 560, right: 790, bottom: 580, width: 30, height: 20 };
+  const realCreate = view.document.createElement;
+  view.document.createElement = (tag) => {
+    const el = realCreate(tag);
+    if (tag === "div") {
+      el.getBoundingClientRect = () => ({
+        left: 760, top: 584, right: 1040, bottom: 640, width: 280, height: 56,
+      });
+    }
+    return el;
+  };
+  view.window.innerWidth = 800;
+  view.window.innerHeight = 600;
+  view.document.dispatchEvent({ type: "mouseover", target: span });
+  const tip = view.document.getElementById("symbol-tip");
+  assert.equal(tip.style.left, "516px");
+  assert.equal(tip.style.top, "500px");
+});
+
+test("a scenario call spans the widest row in its own table", () => {
+  const view = render([
+    { event: "page-started", path: "Suite.Page" },
+    {
+      event: "table-done",
+      path: "Suite.Page",
+      block: {
+        name: "script",
+        rows: [
+          { cells: [{ value: "a" }, { value: "b" }, { value: "c" }, { value: "d" }] },
+          {
+            cells: [{ value: "greet" }, { value: "world" }],
+            scenario: {
+              blocks: [{
+                name: "script",
+                rows: [
+                  { cells: [{ value: "x" }, { value: "y" }, { value: "z" }] },
+                  { cells: [{ value: "inner" }], scenario: { blocks: [] } },
+                ],
+              }],
+            },
+          },
+        ],
+      },
+    },
+  ]);
+  const calls = view.results.querySelectorAll("details.scenario-call");
+  assert.equal(calls.length, 2);
+  assert.equal(calls[0].parentNode.colSpan, 4);
+  assert.equal(calls[1].parentNode.colSpan, 3);
+  assert.equal(calls[0].parentNode.parentNode.querySelector("table.scenario-line"), calls[0].querySelector("table.scenario-line"));
 });
 
 test("output lands on the open page, on the results root, or nowhere", () => {
