@@ -183,7 +183,7 @@ function page() {
   return { document, summaries, summary, results, hide };
 }
 
-function render(events, prepare) {
+function render(events, prepare, streamed) {
   const view = page();
   const context = { document: view.document, console };
   context.window = context;
@@ -192,8 +192,13 @@ function render(events, prepare) {
   if (prepare) {
     prepare(view);
   }
+  if (streamed) {
+    events.forEach((event) => context.AgNesseResults.apply(event));
+  }
   view.document.dispatchEvent("DOMContentLoaded");
-  events.forEach((event) => context.AgNesseResults.apply(event));
+  if (!streamed) {
+    events.forEach((event) => context.AgNesseResults.apply(event));
+  }
   view.apply = (event) => context.AgNesseResults.apply(event);
   view.resultsApi = context.AgNesseResults;
   view.onbeforeunload = context.onbeforeunload;
@@ -542,6 +547,114 @@ test("enter and space on a focused disclosure toggle the section", () => {
 
   pressKey(marker, "a");
   assert.equal(details.open, false);
+});
+
+function clickControl(el) {
+  el.dispatchEvent({ type: "click", preventDefault() {}, stopPropagation() {} });
+}
+
+function sectionNamed(view, name) {
+  return view.results.querySelectorAll("details.agnesse-section").find((details) => {
+    const link = details.querySelector("a");
+    return link && link.textContent === name;
+  });
+}
+
+function assertDisclosureToggles(details, name) {
+  const marker = details.querySelector("button.disclosure");
+  assert.equal(details.open || false, false, name + " starts collapsed");
+  clickControl(marker);
+  assert.equal(details.open, true, "clicking > opens " + name);
+  assert.equal(marker.getAttribute("aria-expanded"), "true");
+  clickControl(marker);
+  assert.equal(details.open, false, "clicking > again closes " + name);
+  assert.equal(marker.getAttribute("aria-expanded"), "false");
+}
+
+test("clicking > on a finished result page opens and closes included sections", () => {
+  const view = render([
+    { event: "page-started", path: "Suite.Child" },
+    {
+      event: "table-done",
+      path: "Suite.Child",
+      origin: "SetUp",
+      originPath: "Suite.SetUp",
+      block: {
+        name: "script",
+        status: "pass",
+        rows: [{ cells: [{ value: "do thing" }], scenario: {
+          status: "pass",
+          blocks: [{ name: "script", status: "pass", rows: [{ cells: [
+            { status: "pass", actual: "ok", expected: "ok" },
+          ] }] }],
+        } }],
+      },
+    },
+    {
+      event: "table-done",
+      path: "Suite.Child",
+      origin: "TearDown",
+      originPath: "Suite.TearDown",
+      block: passedBlock("script"),
+    },
+    {
+      event: "table-done",
+      path: "Suite.Child",
+      origin: "ScenarioLibrary",
+      originPath: "Suite.ScenarioLibrary",
+      block: passedBlock("scenario"),
+    },
+    {
+      event: "table-done",
+      path: "Suite.Child",
+      origin: "Included",
+      originPath: "Suite.Included",
+      block: passedBlock("script"),
+    },
+    {
+      event: "table-done",
+      path: "Suite.Child",
+      block: {
+        name: "script",
+        rows: [{ cells: [{ value: "page scenario" }], scenario: {
+          status: "fail",
+          blocks: [{ name: "script", status: "fail", rows: [{ cells: [
+            { status: "fail", actual: "no", expected: "yes" },
+          ] }] }],
+        } }],
+      },
+    },
+  ], null, true);
+
+  ["SetUp", "TearDown", "ScenarioLibrary", "Included"].forEach((name) => {
+    assertDisclosureToggles(sectionNamed(view, name), name);
+  });
+
+  const setup = sectionNamed(view, "SetUp");
+  clickControl(setup.querySelector("button.disclosure"));
+  const nested = setup.querySelector("details.scenario-call");
+  assert.equal(nested.open || false, false);
+  view.document.dispatchEvent({
+    type: "click",
+    target: nested.querySelector(".scenario-toggle"),
+    preventDefault() {},
+    stopPropagation() {},
+  });
+  assert.equal(nested.open, true, "a scenario inside an open section still expands");
+  assert.equal(setup.open, true);
+
+  const pageCall = view.results.querySelectorAll("details.scenario-call").find((call) => {
+    return call.closest("details.agnesse-section") == null;
+  });
+  assert.equal(pageCall.open || false, false);
+  view.document.dispatchEvent({
+    type: "click",
+    target: pageCall.querySelector(".scenario-toggle"),
+    preventDefault() {},
+    stopPropagation() {},
+  });
+  assert.equal(pageCall.open, true);
+  assert.equal(pageCall.querySelector(".scenario-toggle").getAttribute("aria-expanded"), "true");
 });
 
 test("enter toggles a disclosure that was already on the page", () => {

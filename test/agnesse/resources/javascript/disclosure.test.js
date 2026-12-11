@@ -36,6 +36,74 @@ function pageHtml() {
 </body></html>`;
 }
 
+function applyScript(event) {
+  return `<script>AgNesseResults.apply(${JSON.stringify(event)});</script>`;
+}
+
+function streamedPageHtml() {
+  const events = [
+    { event: "page-started", path: "Suite.Child" },
+    {
+      event: "table-done",
+      path: "Suite.Child",
+      origin: "SetUp",
+      originPath: "Suite.SetUp",
+      block: {
+        name: "script",
+        status: "pass",
+        rows: [{ cells: [{ value: "do thing" }], scenario: {
+          status: "pass",
+          blocks: [{ name: "script", status: "pass", rows: [{ cells: [
+            { status: "pass", actual: "ok", expected: "ok" },
+          ] }] }],
+        } }],
+      },
+    },
+    {
+      event: "table-done",
+      path: "Suite.Child",
+      origin: "TearDown",
+      originPath: "Suite.TearDown",
+      block: { name: "script", status: "pass", rows: [{ cells: [{ status: "pass", expected: "torn down" }] }] },
+    },
+    {
+      event: "table-done",
+      path: "Suite.Child",
+      origin: "ScenarioLibrary",
+      originPath: "Suite.ScenarioLibrary",
+      block: { name: "scenario", status: "pass", rows: [{ cells: [{ value: "library step" }] }] },
+    },
+    {
+      event: "table-done",
+      path: "Suite.Child",
+      origin: "Included",
+      originPath: "Suite.Included",
+      block: { name: "script", status: "pass", rows: [{ cells: [{ status: "pass", expected: "included page" }] }] },
+    },
+    {
+      event: "table-done",
+      path: "Suite.Child",
+      block: {
+        name: "script",
+        rows: [{ cells: [{ value: "page scenario" }], scenario: {
+          status: "fail",
+          blocks: [{ name: "script", status: "fail", rows: [{ cells: [
+            { status: "fail", actual: "no", expected: "yes" },
+          ] }] }],
+        } }],
+      },
+    },
+  ];
+  return `<!DOCTYPE html>
+<html><head>
+<link rel="stylesheet" href="/agnesse.css">
+<script src="/agnesse.js"></script>
+</head><body>
+<div id="test-results"></div>
+${events.map(applyScript).join("\n")}
+</body></html>`;
+}
+
 function listen(server) {
   return new Promise((resolve) => {
     server.listen(0, "127.0.0.1", () => resolve(server.address().port));
@@ -260,14 +328,14 @@ test("the debugger port is the first line Chrome writes", () => {
   }
 });
 
-test("enter and space on the disclosure toggle a section in Chrome", async (t) => {
+async function withChrome(t, html, check) {
   const chromePath = findChrome();
   if (!chromePath) {
     t.skip(missingChromeMessage());
     return;
   }
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "agnesse-disclosure-"));
-  fs.writeFileSync(path.join(dir, "index.html"), pageHtml());
+  fs.writeFileSync(path.join(dir, "index.html"), html);
   fs.copyFileSync(scriptPath, path.join(dir, "agnesse.js"));
   fs.copyFileSync(cssPath, path.join(dir, "agnesse.css"));
   const web = await startServer(dir);
@@ -297,7 +365,88 @@ test("enter and space on the disclosure toggle a section in Chrome", async (t) =
     const loaded = until("Page.loadEventFired");
     await send("Page.navigate", { url: `http://127.0.0.1:${web.port}/` });
     await loaded;
+    await check(send);
+    socket.close();
+  } finally {
+    if (socket) socket.close();
+    await stopChild(chrome);
+    chrome.stderr.destroy();
+    chrome.unref();
+    web.server.closeAllConnections();
+    web.server.close();
+    try {
+      fs.rmSync(dir, { recursive: true, force: true });
+    } catch (error) {
+      // The profile can still be flushing after Chrome exits. The checks already ran.
+    }
+  }
+}
 
+function sectionExpression(name) {
+  return `[...document.querySelectorAll("#test-results details.agnesse-section")].find((item) => {
+    const link = item.querySelector("summary a");
+    return link && link.textContent === ${JSON.stringify(name)};
+  })`;
+}
+
+async function sectionView(send, name) {
+  return evaluate(send, `(() => {
+    const details = ${sectionExpression(name)};
+    const marker = details && details.querySelector("summary .disclosure");
+    return {
+      open: Boolean(details && details.open),
+      expanded: marker && marker.getAttribute("aria-expanded"),
+      text: details ? details.innerText : "",
+    };
+  })()`);
+}
+
+async function clickBox(send, box) {
+  await send("Input.dispatchMouseEvent", {
+    type: "mousePressed", x: box.x, y: box.y, button: "left", clickCount: 1,
+  });
+  await send("Input.dispatchMouseEvent", {
+    type: "mouseReleased", x: box.x, y: box.y, button: "left", clickCount: 1,
+  });
+}
+
+async function clickDisclosure(send, name) {
+  const box = await evaluate(send, `(() => {
+    const details = ${sectionExpression(name)};
+    const el = details && details.querySelector("summary .disclosure");
+    if (!el) return null;
+    el.scrollIntoView({ block: "center" });
+    const rect = el.getBoundingClientRect();
+    return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
+  })()`);
+  assert.ok(box, name + " disclosure is on the page");
+  await clickBox(send, box);
+}
+
+async function clickScenario(send, inside) {
+  const box = await evaluate(send, `(() => {
+    const calls = [...document.querySelectorAll("#test-results details.scenario-call")].filter((call) => {
+      const nested = Boolean(call.closest("details.agnesse-section"));
+      return nested === ${inside ? "true" : "false"};
+    });
+    const el = calls[0] && calls[0].querySelector(".scenario-toggle");
+    if (!el) return null;
+    el.scrollIntoView({ block: "center" });
+    const rect = el.getBoundingClientRect();
+    return {
+      x: rect.x + rect.width / 2,
+      y: rect.y + rect.height / 2,
+      open: Boolean(calls[0].open),
+      expanded: el.getAttribute("aria-expanded"),
+    };
+  })()`);
+  assert.ok(box, "scenario toggle is on the page");
+  await clickBox(send, box);
+  return box;
+}
+
+test("enter and space on the disclosure toggle a section in Chrome", async (t) => {
+  await withChrome(t, pageHtml(), async (send) => {
     const opened = await focusAndPress(send, "#static .disclosure", "Enter");
     assert.equal(opened.open, true, "Enter expands a focused disclosure");
     assert.equal(opened.expanded, "true");
@@ -311,18 +460,63 @@ test("enter and space on the disclosure toggle a section in Chrome", async (t) =
     const renderedClosed = await focusAndPress(send, "#test-results .disclosure", " ");
     assert.equal(renderedClosed.open, false);
     assert.equal(renderedClosed.expanded, "false");
-    socket.close();
-  } finally {
-    if (socket) socket.close();
-    await stopChild(chrome);
-    chrome.stderr.destroy();
-    chrome.unref();
-    web.server.closeAllConnections();
-    web.server.close();
-    try {
-      fs.rmSync(dir, { recursive: true, force: true });
-    } catch (error) {
-      // The profile can still be flushing after Chrome exits. The keys already ran.
+  });
+});
+
+test("clicking > on a finished result page toggles included sections in Chrome", async (t) => {
+  await withChrome(t, streamedPageHtml(), async (send) => {
+    const shown = {
+      SetUp: "do thing",
+      TearDown: "torn down",
+      ScenarioLibrary: "library step",
+      Included: "included page",
+    };
+    for (const name of Object.keys(shown)) {
+      const closed = await sectionView(send, name);
+      assert.equal(closed.open, false, name + " starts collapsed");
+      assert.equal(closed.text.includes(shown[name]), false, name + " hides its results");
+      await clickDisclosure(send, name);
+      const open = await sectionView(send, name);
+      assert.equal(open.open, true, "clicking > opens " + name);
+      assert.equal(open.expanded, "true");
+      assert.equal(open.text.includes(shown[name]), true, name + " shows its results");
+      await clickDisclosure(send, name);
+      const again = await sectionView(send, name);
+      assert.equal(again.open, false, "clicking > again closes " + name);
+      assert.equal(again.expanded, "false");
+      assert.equal(again.text.includes(shown[name]), false);
     }
-  }
+
+    await clickDisclosure(send, "SetUp");
+    const nestedBefore = await clickScenario(send, true);
+    assert.equal(nestedBefore.open, false, "a scenario inside SetUp starts collapsed");
+    const nested = await evaluate(send, `(() => {
+      const call = document.querySelector("#test-results details.agnesse-section details.scenario-call");
+      return {
+        open: Boolean(call && call.open),
+        expanded: call && call.querySelector(".scenario-toggle").getAttribute("aria-expanded"),
+        sectionOpen: Boolean(call && call.closest("details.agnesse-section").open),
+      };
+    })()`);
+    assert.equal(nested.open, true, "clicking the scenario icon expands it");
+    assert.equal(nested.expanded, "true");
+    assert.equal(nested.sectionOpen, true);
+    assert.equal((await sectionView(send, "SetUp")).text.includes("ok"), true);
+
+    const pageBefore = await clickScenario(send, false);
+    assert.equal(pageBefore.open, false);
+    const pageCall = await evaluate(send, `(() => {
+      const call = [...document.querySelectorAll("#test-results details.scenario-call")].find((item) => {
+        return !item.closest("details.agnesse-section");
+      });
+      return {
+        open: Boolean(call && call.open),
+        expanded: call && call.querySelector(".scenario-toggle").getAttribute("aria-expanded"),
+        text: call ? call.innerText : "",
+      };
+    })()`);
+    assert.equal(pageCall.open, true);
+    assert.equal(pageCall.expanded, "true");
+    assert.equal(pageCall.text.includes("[no] expected [yes]"), true);
+  });
 });
