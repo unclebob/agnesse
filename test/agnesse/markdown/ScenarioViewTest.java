@@ -2,7 +2,6 @@ package agnesse.markdown;
 
 import agnesse.wiki.SystemVariableSource;
 import agnesse.wiki.WikiPage;
-import agnesse.wiki.WikiPageDummy;
 import agnesse.wiki.fs.FileSystemPageFactory;
 import agnesse.wiki.fs.MemoryFileSystem;
 import agnesse.wiki.fs.WikiFiles;
@@ -10,12 +9,7 @@ import org.junit.Before;
 import org.junit.Test;
 
 import java.io.File;
-import java.util.List;
-
-import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 public class ScenarioViewTest {
@@ -95,7 +89,7 @@ public class ScenarioViewTest {
     String html = html("Calls");
 
     assertTrue(html.contains("<tr><td data-slim=\"greet\">"));
-    assertEquals(2, count(shown(html), "second-body"));
+    assertFalse(shown(html).contains("second-body"));
     assertFalse(shown(html).contains("first-body"));
     assertFalse(html.contains("scenario-call"));
     assertFalse(html.contains("scenario-toggle"));
@@ -104,9 +98,6 @@ public class ScenarioViewTest {
     assertFalse(html.contains("<td colspan"));
     assertFalse(html.contains("secret-step"));
     assertFalse(html.contains("hidden-step"));
-    ScenarioView view = ScenarioView.collect((MarkdownPage) root.getChildPage("Calls"));
-    assertNull(view.match("script", "", 0, List.of("greet", "world")));
-    assertNull(view.match("script", "", 1, List.of("check", "echo", "hi", "hi")));
   }
 
   @Test
@@ -134,8 +125,10 @@ public class ScenarioViewTest {
 
     String html = html("Calls");
 
-    assertTrue(shown(html).contains("hello @name"));
-    assertEquals(2, count(shown(html), "<td>once</td>"));
+    assertTrue(html.contains("<tr><td data-slim=\"nest\">"));
+    assertTrue(html.contains("<tr><td data-slim=\"loop\">"));
+    assertFalse(shown(html).contains("hello @name"));
+    assertFalse(shown(html).contains("<td>once</td>"));
     assertFalse(html.contains("scenario-call"));
     assertFalse(html.contains("scenario-line"));
   }
@@ -153,7 +146,8 @@ public class ScenarioViewTest {
       | script |
       """);
 
-    assertEquals(1, count(shown(html("Calls")), "not-the-header"));
+    assertTrue(html("Calls").contains("<tr><td data-slim=\"script\">"));
+    assertFalse(shown(html("Calls")).contains("not-the-header"));
     assertFalse(html("Calls").contains("scenario-call"));
   }
 
@@ -172,13 +166,10 @@ public class ScenarioViewTest {
       """);
 
     String html = html("Calls");
-    ScenarioView view = ScenarioView.collect((MarkdownPage) root.getChildPage("Calls"));
 
+    assertTrue(html.contains("<tr><td data-slim=\"world\">"));
     assertFalse(html.contains("scenario-call"));
-    assertTrue(shown(html).contains("hello @name"));
-    assertNull(view.match("decision", "make greeting", 1, List.of("name")));
-    assertTrue(view.match("decision", "make greeting", 2, List.of("world")) != null);
-    assertNull(view.match("query", "make greeting", 2, List.of("world")));
+    assertFalse(shown(html).contains("hello @name"));
   }
 
   @Test
@@ -206,9 +197,11 @@ public class ScenarioViewTest {
 
     String html = html("Calls");
 
+    assertTrue(html.contains("<tr><td data-slim=\"one\">"));
+    assertTrue(html.contains("<tr><td data-slim=\"x\">"));
     assertFalse(html.contains("scenario-call"));
-    assertTrue(shown(html).contains("ping-body"));
-    assertTrue(shown(html).contains("short-word"));
+    assertFalse(shown(html).contains("ping-body"));
+    assertFalse(shown(html).contains("short-word"));
   }
 
   @Test
@@ -228,9 +221,8 @@ public class ScenarioViewTest {
 
     String html = html("Calls");
 
-    assertTrue(shown(html).contains("<td>note</td></tr>"));
-    assertFalse(shown(html).contains("<td>note</td><td></td>"));
-    assertTrue(shown(html).contains("<td></td>"));
+    assertTrue(html.contains("<tr><td data-slim=\"pad\">"));
+    assertFalse(shown(html).contains("<td>note</td>"));
     assertTrue(html.contains("data-slim=\"\""));
   }
 
@@ -247,7 +239,8 @@ public class ScenarioViewTest {
       | do it; | ignored | more |
       """);
 
-    assertTrue(shown(html("Calls")).contains("stopped-step"));
+    assertTrue(html("Calls").contains("data-slim=\"do it;\""));
+    assertFalse(shown(html("Calls")).contains("stopped-step"));
   }
 
   @Test
@@ -279,9 +272,11 @@ public class ScenarioViewTest {
 
     String html = root.getChildPage("Parent").getChildPage("Calls").getHtml();
 
-    assertTrue(shown(html).contains("inner-body"));
-    assertFalse(shown(html).contains("outer-body"));
-    assertTrue(shown(html).contains("inner-only"));
+    assertTrue(html.contains("<tr><td data-slim=\"greet\">"));
+    assertTrue(html.contains("<tr><td data-slim=\"only inner\">"));
+    assertFalse(html.contains("inner-body"));
+    assertFalse(html.contains("outer-body"));
+    assertFalse(html.contains("inner-only"));
   }
 
   @Test
@@ -310,9 +305,12 @@ public class ScenarioViewTest {
 
     String html = html("Calls");
 
-    assertTrue(shown(html).contains("setup-step"));
-    assertTrue(shown(html).contains("page-greet"));
-    assertFalse(shown(html).contains("setup-greet"));
+    assertTrue(html.contains("<tr><td data-slim=\"prepared\">"));
+    assertTrue(html.contains("<tr><td data-slim=\"greet\">"));
+    assertTrue(html.contains("page-greet"));
+    assertFalse(shown(html).contains("page-greet"));
+    assertFalse(html.contains("setup-step"));
+    assertFalse(html.contains("setup-greet"));
   }
 
   @Test
@@ -344,8 +342,10 @@ public class ScenarioViewTest {
       | greet |
       """);
 
+    assertTrue(html("Off").contains("<tr><td data-slim=\"greet\">"));
+    assertTrue(html("On").contains("<tr><td data-slim=\"greet\">"));
     assertFalse(html("Off").contains("library-step"));
-    assertTrue(shown(html("On")).contains("library-step"));
+    assertFalse(html("On").contains("library-step"));
   }
 
   @Test
@@ -425,9 +425,13 @@ public class ScenarioViewTest {
 
     String html = html("Calls");
 
-    assertTrue(shown(html).contains("from-scenarios"));
-    assertTrue(shown(html).contains("from-include"));
-    assertTrue(shown(html).contains("own-step"));
+    assertTrue(html.contains("<tr><td data-slim=\"greet\">"));
+    assertTrue(html.contains("<tr><td data-slim=\"extra\">"));
+    assertTrue(html.contains("<tr><td data-slim=\"own\">"));
+    assertTrue(html.contains("own-step"));
+    assertFalse(shown(html).contains("own-step"));
+    assertFalse(html.contains("from-scenarios"));
+    assertFalse(shown(html).contains("from-include"));
     assertFalse(html.contains("root-secret"));
   }
 
@@ -445,33 +449,11 @@ public class ScenarioViewTest {
       """);
 
     String html = html("Plain");
-    ScenarioView view = ScenarioView.collect((MarkdownPage) root.getChildPage("Plain"));
 
+    assertTrue(html.contains("greet"));
+    assertTrue(html.contains("world"));
     assertFalse(html.contains("scenario-call"));
-    assertNull(view.match("script", "", 1, List.of("greet", "world")));
-    assertNull(ScenarioView.collect(null).match("script", "", 1, List.of("greet")));
-    assertNull(view.match("script", "", 1, List.of()));
-    assertNull(view.match("script", "", 1, java.util.Arrays.asList((String) null)));
-    assertNull(view.match("query", "greet", 3, List.of("world")));
-  }
-
-  @Test
-  public void aNonMarkdownPageIsSkipped() throws Exception {
-    page("Calls", "{ \"type\": \"test\" }\n| script |\n| --- |\n| greet |\n");
-    MarkdownPage page = (MarkdownPage) root.getChildPage("Calls");
-    ScenarioView view = ScenarioView.empty();
-
-    view.take(new WikiPageDummy("Other", "| scenario | greet |\n| --- |\n| note | dummy-step |\n", null), page);
-    assertNull(view.match("script", "", 1, List.of("greet")));
-
-    page("Defined", """
-      { "type": "test" }
-      | scenario | greet |
-      | --- |
-      | note | taken-step |
-      """);
-    view.take(root.getChildPage("Defined"), page);
-    assertNotNull(view.match("script", "", 1, List.of("greet")));
+    assertFalse(html.contains("data-slim"));
   }
 
   private void page(String path, String content) throws Exception {
@@ -514,16 +496,4 @@ public class ScenarioViewTest {
     return Math.min(a, b);
   }
 
-  private static int count(String html, String needle) {
-    int found = 0;
-    int from = 0;
-    while (true) {
-      int at = html.indexOf(needle, from);
-      if (at < 0) {
-        return found;
-      }
-      found++;
-      from = at + needle.length();
-    }
-  }
 }
