@@ -741,6 +741,32 @@ test("a page name is kept whole when the run has no suite root", () => {
   assert.equal(view.summaries.querySelector("a").href, "/.Hidden");
 });
 
+test("an ignored cell keeps the words that were written", () => {
+  const view = render([
+    { event: "page-started", path: "Suite.Page" },
+    {
+      event: "table-done",
+      path: "Suite.Page",
+      block: {
+        name: "script",
+        rows: [{ cells: [
+          { status: "ignore", actual: "Test not run", expected: "kept" },
+          { value: "echo string" },
+          { value: "later" },
+          { error: { message: "EXECUTE_THROWS" }, value: "5" },
+        ] }],
+      },
+    },
+  ]);
+  const cells = view.results.querySelectorAll("td");
+  assert.equal(cells[0].className, "ignore");
+  assert.equal(cells[0].textContent, "kept Test not run");
+  assert.equal(cells[1].textContent, "echo string");
+  assert.equal(cells[2].textContent, "later");
+  assert.equal(cells[3].className, "error");
+  assert.equal(cells[3].textContent, "5 EXECUTE_THROWS");
+});
+
 test("a failed comparison shows the actual beside the expected", () => {
   const view = render([
     { event: "page-started", path: "Suite.Page" },

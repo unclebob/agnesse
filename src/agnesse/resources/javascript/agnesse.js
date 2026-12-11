@@ -178,8 +178,13 @@ const plainText = function (cell) {
   var compared = comparedText(cellStatus(cell), orEmpty(cell.actual), orEmpty(cell.expected));
   if (compared) return compared;
   if (cell.value) return cell.value;
-  if (cell.actual) return cell.actual;
-  return orEmpty(cell.expected);
+  var actual = orEmpty(cell.actual);
+  var expected = orEmpty(cell.expected);
+  if (cellStatus(cell) === "ignore" && expected && actual && actual !== expected) {
+    return expected + " " + actual;
+  }
+  if (actual) return actual;
+  return expected;
 };
 
 const withError = function (body, cell) {
