@@ -1,6 +1,7 @@
 package agnesse.testsystems.slim;
 
 import agnesse.html.HtmlUtil;
+import agnesse.html.SymbolHtml;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -76,7 +77,7 @@ public final class ResultHtml {
   /** The words inside one cell: original text, a comparison, and an error. */
   public static String inner(JSONObject cell) {
     String compared = compared(cell);
-    String body = compared.isEmpty() ? HtmlUtil.escapeHTML(words(cell)) : compared;
+    String body = compared.isEmpty() ? literal(cell) : compared;
     String message = errorMessage(cell);
     if (message.isEmpty()) {
       return body;
@@ -95,11 +96,16 @@ public final class ResultHtml {
     return STATUSES.contains(status) ? status : "";
   }
 
-  private static String words(JSONObject cell) {
+  /** A symbol shows its written name. Its value is the hover text. */
+  private static String literal(JSONObject cell) {
     String symbol = text(cell, "symbol");
     if (!symbol.isEmpty()) {
-      return symbolText(symbol, text(cell, "value"));
+      return SymbolHtml.assigned(symbol, text(cell, "value"), text(cell, "expected"));
     }
+    return SymbolHtml.text(words(cell));
+  }
+
+  private static String words(JSONObject cell) {
     String value = text(cell, "value");
     if (!value.isEmpty()) {
       return value;
@@ -126,8 +132,8 @@ public final class ResultHtml {
     if (expected.isEmpty() || actual.isEmpty() || expected.equals(actual)) {
       return "";
     }
-    return "<span class=\"" + status + "\">[" + HtmlUtil.escapeHTML(actual) + "] expected ["
-      + HtmlUtil.escapeHTML(expected) + "]</span>";
+    return "<span class=\"" + status + "\">[" + SymbolHtml.text(actual) + "] expected ["
+      + SymbolHtml.text(expected) + "]</span>";
   }
 
   private static String errorMessage(JSONObject cell) {
@@ -139,13 +145,6 @@ public final class ResultHtml {
 
   private static boolean hasError(JSONObject cell) {
     return !cell.isNull("error") && cell.get("error") instanceof JSONObject;
-  }
-
-  private static String symbolText(String symbol, String value) {
-    boolean secret = symbol.startsWith("SECRET_");
-    String shown = secret ? "*****" : value;
-    String arrow = secret ? "->" : "<-";
-    return "$" + symbol + arrow + "[" + shown + "]";
   }
 
   private static String text(JSONObject cell, String name) {
