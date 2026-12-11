@@ -134,6 +134,8 @@ const setOpen = function (details, open) {
 };
 
 const wireDisclosure = function (marker) {
+  if (marker.wiredDisclosure) return;
+  marker.wiredDisclosure = true;
   marker.addEventListener("click", function () {
     var details = this.closest("details");
     setOpen(details, !details.open);
