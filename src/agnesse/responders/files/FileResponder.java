@@ -96,7 +96,7 @@ public class FileResponder implements Responder {
     lastModifiedDate = LAST_MODIFIED_FOR_RESOURCES;
     response.setLastModifiedHeader(lastModifiedDate);
 
-    return response;
+    return cached(response);
   }
 
   private Response makeFileResponse(Request request) throws FileNotFoundException {
@@ -110,7 +110,7 @@ public class FileResponder implements Responder {
       setContentType(requestedFile.getName(), response);
       response.setLastModifiedHeader(lastModifiedDate);
     }
-    return response;
+    return cached(response);
   }
 
   private boolean isNotModified(Request request) {
@@ -131,6 +131,12 @@ public class FileResponder implements Responder {
   private Response createNotModifiedResponse() {
     Response response = new SimpleResponse();
     response.notModified(lastModifiedDate, Clock.currentDate());
+    return cached(response);
+  }
+
+  /** Revalidate on every use so a restart cannot leave a stale stylesheet or script. */
+  private static Response cached(Response response) {
+    response.addHeader("Cache-Control", "no-cache");
     return response;
   }
 

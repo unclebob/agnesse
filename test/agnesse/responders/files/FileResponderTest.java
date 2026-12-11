@@ -95,6 +95,23 @@ public class FileResponderTest {
   }
 
   @Test
+  public void staticFilesAskTheBrowserToRevalidate() throws Exception {
+    request.setResource("files/agnesse/css/agnesse.css");
+    response = responder.makeResponse(context, request);
+    assertEquals("no-cache", response.getHeader("Cache-Control"));
+    assertNotNull(response.getHeader("Last-Modified"));
+
+    request.setResource("files/agnesse/javascript/agnesse.js");
+    response = responder.makeResponse(context, request);
+    assertEquals("no-cache", response.getHeader("Cache-Control"));
+
+    request.setResource("files/testFile1");
+    response = responder.makeResponse(context, request);
+    assertEquals("no-cache", response.getHeader("Cache-Control"));
+    assertEquals(200, response.getStatus());
+  }
+
+  @Test
   public void testLastModifiedHeaderForClasspathResources() throws Exception {
     Locale.setDefault(Locale.US);
     request.setResource("files/agnesse/css/agnesse.css");
@@ -122,7 +139,7 @@ public class FileResponderTest {
     assertEquals(304, notModifiedResponse.getStatus());
     assertEquals("", notModifiedResponse.getContent());
     assertMatches(HTTP_DATE_REGEXP, notModifiedResponse.getHeader("Date"));
-    assertNotNull(notModifiedResponse.getHeader("Cache-Control"));
+    assertEquals("no-cache", notModifiedResponse.getHeader("Cache-Control"));
     assertNull(notModifiedResponse.getHeader("Content-Type"));
   }
 

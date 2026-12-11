@@ -172,7 +172,6 @@ public abstract class Response {
     SimpleDateFormat httpDateFormat = makeStandardHttpDateFormat();
     addHeader("Date", httpDateFormat.format(date));
     setLastModifiedHeader(lastModified);
-    addHeader("Cache-Control", "private");
   }
 
   public void setMaxAge(int age) {
