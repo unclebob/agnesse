@@ -31,6 +31,7 @@ td, th { border: 1px solid #ccc; padding: 0.25rem 0.5rem; vertical-align: top; }
 .fail { background: #fcc; }
 .error, .exception { background: #fc9; }
 .ignore { background: #ddd; }
+span.symbol { border-bottom: 1px dotted #666; cursor: help; }
 .selected-error { outline: 2px solid #c30; }
 .agnesse-table { border-left: 4px solid #888; }
 .agnesse-table.decision { border-left-color: #36a; }

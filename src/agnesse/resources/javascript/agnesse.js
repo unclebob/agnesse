@@ -154,11 +154,140 @@ const orEmpty = function (value) {
   return "";
 };
 
-const symbolText = function (cell) {
-  var secret = cell.symbol.indexOf("SECRET_") === 0;
-  var shown = secret ? "*****" : orEmpty(cell.value);
-  var arrow = secret ? "->" : "<-";
-  return "$" + cell.symbol + arrow + "[" + shown + "]";
+const escapeAttr = function (value) {
+  return escapeHtml(value).replace(/"/g, "&quot;").replace(/\r/g, "&#13;").replace(/\n/g, "&#10;");
+};
+
+const symbolSpan = function (visible, value) {
+  return "<span class=\"symbol\" title=\"" + escapeAttr(value) + "\">" + escapeHtml(visible) + "</span>";
+};
+
+const secretName = function (name) {
+  return name.indexOf("SECRET_") === 0;
+};
+
+const shownValue = function (name, value) {
+  if (secretName(name)) return "*****";
+  return value == null ? "" : String(value);
+};
+
+const assigns = function (trimmed, token) {
+  return trimmed.indexOf(token) === 0 && trimmed.substring(token.length).trim() === "=";
+};
+
+const spelling = function (name, written) {
+  var token = "$" + name;
+  var trimmed = orEmpty(written).trim();
+  if (trimmed === token || assigns(trimmed, token)) return trimmed;
+  return token;
+};
+
+const assignedHtml = function (cell) {
+  return symbolSpan(spelling(cell.symbol, cell.expected), shownValue(cell.symbol, cell.value));
+};
+
+const letter = function (ch) {
+  return /^\p{L}$/u.test(ch);
+};
+
+const nameChar = function (ch) {
+  return letter(ch) || (ch >= "0" && ch <= "9") || ch === "_";
+};
+
+const quotedName = function (raw, start) {
+  var end = raw.indexOf("`", start + 1);
+  if (String(end) === "-1") return null;
+  var name = raw.substring(start + 1, end);
+  if (name === "") return null;
+  return { name: name, end: end + 1, quoted: true };
+};
+
+const plainName = function (raw, start) {
+  if (start === raw.length || !letter(raw.charAt(start))) return null;
+  var end = start;
+  while (end !== raw.length && nameChar(raw.charAt(end))) end += 1;
+  return { name: raw.substring(start, end), end: end, quoted: false };
+};
+
+const readName = function (raw, start) {
+  if (start === raw.length) return null;
+  if (raw.charAt(start) === "`") return quotedName(raw, start);
+  return plainName(raw, start);
+};
+
+const arrowAt = function (raw, at) {
+  var arrow = raw.substring(at, at + 3);
+  if (arrow === "<-[" || arrow === "->[") return at + 2;
+  return null;
+};
+
+const bracketDelta = function (ch) {
+  if (ch === "[") return 1;
+  if (ch === "]") return -1;
+  return 0;
+};
+
+const closeBracket = function (raw, open) {
+  var depth = 0;
+  var i = open;
+  while (i !== raw.length) {
+    depth += bracketDelta(raw.charAt(i));
+    if (depth === 0) return i;
+    i += 1;
+  }
+  return null;
+};
+
+const symbolVisible = function (named) {
+  if (named.quoted) return "$`" + named.name + "`";
+  return "$" + named.name;
+};
+
+const takeSymbol = function (raw, dollar) {
+  var named = readName(raw, dollar + 1);
+  if (named == null) return null;
+  var bracket = arrowAt(raw, named.end);
+  if (bracket == null) return null;
+  var close = closeBracket(raw, bracket);
+  if (close == null) return null;
+  return {
+    name: named.name,
+    visible: symbolVisible(named),
+    value: raw.substring(bracket + 1, close),
+    next: close + 1
+  };
+};
+
+const renderSymbols = function (raw) {
+  if (!raw) return null;
+  var html = "";
+  var cursor = 0;
+  var found = false;
+  while (cursor !== raw.length) {
+    var dollar = raw.indexOf("$", cursor);
+    if (dollar === -1) {
+      html += escapeHtml(raw.substring(cursor));
+      break;
+    }
+    var taken = takeSymbol(raw, dollar);
+    if (!taken) {
+      html += escapeHtml(raw.substring(cursor, dollar + 1));
+      cursor = dollar + 1;
+    } else {
+      html += escapeHtml(raw.substring(cursor, dollar));
+      html += symbolSpan(taken.visible, shownValue(taken.name, taken.value));
+      cursor = taken.next;
+      found = true;
+    }
+  }
+  if (!found) return null;
+  return html;
+};
+
+const embed = function (raw) {
+  var symbols = renderSymbols(raw);
+  if (symbols != null) return symbols;
+  return escapeHtml(raw);
 };
 
 const cellStatus = function (cell) {
@@ -170,13 +299,11 @@ const cellStatus = function (cell) {
 const comparedText = function (status, actual, expected) {
   if (status !== "fail" && status !== "error") return "";
   if (!actual || !expected || actual === expected) return "";
-  return "<span class=\"" + status + "\">[" + escapeHtml(actual) + "] expected ["
-    + escapeHtml(expected) + "]</span>";
+  return "<span class=\"" + status + "\">[" + embed(actual) + "] expected ["
+    + embed(expected) + "]</span>";
 };
 
-const plainText = function (cell) {
-  var compared = comparedText(cellStatus(cell), orEmpty(cell.actual), orEmpty(cell.expected));
-  if (compared) return compared;
+const words = function (cell) {
   if (cell.value) return cell.value;
   var actual = orEmpty(cell.actual);
   var expected = orEmpty(cell.expected);
@@ -187,15 +314,29 @@ const plainText = function (cell) {
   return expected;
 };
 
+const plainText = function (cell) {
+  var compared = comparedText(cellStatus(cell), orEmpty(cell.actual), orEmpty(cell.expected));
+  if (compared) return compared;
+  var raw = words(cell);
+  var symbols = renderSymbols(raw);
+  if (symbols != null) return symbols;
+  return raw;
+};
+
+const symbolMarkup = function (body) {
+  return typeof body === "string" && body.indexOf("<span class=\"symbol\"") !== -1;
+};
+
 const withError = function (body, cell) {
   var message = cell.error ? cell.error.message : "";
   if (!message) return body;
   if (!body) return message;
+  if (symbolMarkup(body)) return body + " " + escapeHtml(message);
   return body + " " + message;
 };
 
 const text = function (cell) {
-  if (cell.symbol) return symbolText(cell);
+  if (cell.symbol) return withError(assignedHtml(cell), cell);
   return withError(plainText(cell), cell);
 };
 
@@ -259,8 +400,13 @@ const wireDisclosures = function (scope) {
     return new RegExp(pattern, "i").test(value);
   }
 
+  function rich(value) {
+    if (shownHtml(value)) return true;
+    return symbolMarkup(value);
+  }
+
   function paint(node, value) {
-    if (shownHtml(value)) {
+    if (rich(value)) {
       node.innerHTML = value;
       return;
     }

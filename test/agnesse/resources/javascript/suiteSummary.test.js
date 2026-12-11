@@ -951,17 +951,114 @@ test("a symbol cell masks a secret and shows an ordinary value", () => {
         name: "script",
         rows: [{ cells: [
           { symbol: "SECRET_token", value: "hidden" },
-          { symbol: "count", value: "4" },
+          { symbol: "count", value: "4", expected: "$count=" },
+          { symbol: "count", value: "1", expected: "$count==" },
           { symbol: "plain" },
+          { symbol: "SECRETx", value: "shown", expected: "$SECRETx" },
         ] }],
       },
     },
   ]);
   const cells = view.results.querySelectorAll("td");
-  assert.equal(cells[0].textContent, "$SECRET_token->[*****]");
-  assert.equal(cells[1].textContent, "$count<-[4]");
-  assert.equal(cells[2].textContent, "$plain<-[]");
+  assert.equal(cells[0].innerHTML, "<span class=\"symbol\" title=\"*****\">$SECRET_token</span>");
+  assert.equal(cells[0].innerHTML.includes("hidden"), false);
+  assert.equal(cells[1].innerHTML, "<span class=\"symbol\" title=\"4\">$count=</span>");
+  assert.equal(cells[1].innerHTML.includes("<-["), false);
+  assert.equal(cells[2].innerHTML, "<span class=\"symbol\" title=\"1\">$count</span>");
+  assert.equal(cells[3].innerHTML, "<span class=\"symbol\" title=\"\">$plain</span>");
+  assert.equal(cells[4].innerHTML, "<span class=\"symbol\" title=\"shown\">$SECRETx</span>");
   assert.equal(view.results.querySelector("a").textContent, "Library");
+});
+
+test("a symbol cell keeps an error beside the name", () => {
+  const view = render([
+    { event: "page-started", path: "Suite.Page" },
+    {
+      event: "table-done",
+      path: "Suite.Page",
+      block: { rows: [{ cells: [{ symbol: "count", value: "4", error: { message: "<boom>" } }] }] },
+    },
+  ]);
+  assert.equal(view.results.querySelector("td").innerHTML, "<span class=\"symbol\" title=\"4\">$count</span> &lt;boom&gt;");
+});
+
+test("several symbols in one cell hover their own values", () => {
+  const hobbs = "{\"status\":\"rejected\",\"reason\":\"Hobbs in 5815.0 is less than Hobbs out 5815.7\"}";
+  const view = render([
+    { event: "page-started", path: "Suite.Page" },
+    {
+      event: "table-done",
+      path: "Suite.Page",
+      block: {
+        rows: [{ cells: [
+          { status: "symbol", symbol: "C1", expected: "$C1=", value: hobbs },
+          { value: "prefix $A->[1] and $B<-[2]" },
+          { value: "seen $list->[[a, b]]!" },
+          { value: "$Q->[\"hi\"]" },
+          { value: "$S->[<b>]" },
+          { value: "$N->[a\nb]" },
+          { value: "$R->[a\r\nb]" },
+          { value: "$Amp->[a&b]" },
+          { value: "$A0->[0]" },
+          { value: "$A1->[9]" },
+          { value: "$A9->[9]" },
+          { value: "$A_b->[1]" },
+          { value: "$`SECRET_token`->[hidden]" },
+          { value: "$\u00e9->[noir]" },
+          { value: "$`hobbs out`->[5]" },
+          { value: "$SECRET_token->[hidden] $count->[4]" },
+          { value: "$A->[no end" },
+          { value: "ends $" },
+          { value: "see $Name please" },
+          { value: "$5->[9]" },
+          { value: "cost $5 then $A->[1]" },
+          { value: "$``->[x]" },
+          { value: "1 < 0" },
+          { status: "fail", actual: "no", expected: "prefix $A->[1]" },
+          { symbol: "C1", expected: "not a symbol", value: "7" },
+        ] }],
+      },
+    },
+  ]);
+  const cells = view.results.querySelectorAll("td");
+  const title = hobbs.replace(/"/g, "&quot;");
+  assert.equal(cells[0].innerHTML, `<span class="symbol" title="${title}">$C1=</span>`);
+  assert.equal(cells[0].innerHTML.includes("<-["), false);
+  assert.equal(cells[1].innerHTML, "prefix <span class=\"symbol\" title=\"1\">$A</span> and <span class=\"symbol\" title=\"2\">$B</span>");
+  assert.equal(cells[2].innerHTML, "seen <span class=\"symbol\" title=\"[a, b]\">$list</span>!");
+  assert.equal(cells[3].innerHTML, "<span class=\"symbol\" title=\"&quot;hi&quot;\">$Q</span>");
+  assert.equal(cells[4].innerHTML, "<span class=\"symbol\" title=\"&lt;b&gt;\">$S</span>");
+  assert.equal(cells[5].innerHTML, "<span class=\"symbol\" title=\"a&#10;b\">$N</span>");
+  assert.equal(cells[6].innerHTML, "<span class=\"symbol\" title=\"a&#13;&#10;b\">$R</span>");
+  assert.equal(cells[7].innerHTML, "<span class=\"symbol\" title=\"a&amp;b\">$Amp</span>");
+  assert.equal(cells[8].innerHTML, "<span class=\"symbol\" title=\"0\">$A0</span>");
+  assert.equal(cells[9].innerHTML, "<span class=\"symbol\" title=\"9\">$A1</span>");
+  assert.equal(cells[10].innerHTML, "<span class=\"symbol\" title=\"9\">$A9</span>");
+  assert.equal(cells[11].innerHTML, "<span class=\"symbol\" title=\"1\">$A_b</span>");
+  assert.equal(cells[12].innerHTML, "<span class=\"symbol\" title=\"*****\">$`SECRET_token`</span>");
+  assert.equal(cells[12].innerHTML.includes("hidden"), false);
+  assert.equal(cells[13].innerHTML, "<span class=\"symbol\" title=\"noir\">$\u00e9</span>");
+  assert.equal(cells[14].innerHTML, "<span class=\"symbol\" title=\"5\">$`hobbs out`</span>");
+  assert.equal(cells[15].innerHTML, "<span class=\"symbol\" title=\"*****\">$SECRET_token</span> <span class=\"symbol\" title=\"4\">$count</span>");
+  assert.equal(cells[15].innerHTML.includes("hidden"), false);
+  assert.equal(cells[16].textContent, "$A->[no end");
+  assert.equal(cells[16].innerHTML, undefined);
+  assert.equal(cells[17].textContent, "ends $");
+  assert.equal(cells[17].innerHTML, undefined);
+  assert.equal(cells[18].textContent, "see $Name please");
+  assert.equal(cells[18].innerHTML, undefined);
+  assert.equal(cells[19].textContent, "$5->[9]");
+  assert.equal(cells[19].innerHTML, undefined);
+  assert.equal(cells[20].innerHTML, "cost $5 then <span class=\"symbol\" title=\"1\">$A</span>");
+  assert.equal(cells[21].textContent, "$``->[x]");
+  assert.equal(cells[21].innerHTML, undefined);
+  assert.equal(cells[22].textContent, "1 < 0");
+  assert.equal(cells[22].innerHTML, undefined);
+  assert.equal(cells[23].innerHTML, "<span class=\"fail\">[no] expected [prefix <span class=\"symbol\" title=\"1\">$A</span>]</span>");
+  assert.equal(cells[24].innerHTML, "<span class=\"symbol\" title=\"7\">$C1</span>");
+  const css = fs.readFileSync(cssPath, "utf8");
+  assert.match(css, /span\.symbol \{[^}]*border-bottom:[^}]*dotted/);
+  assert.match(css, /span\.symbol \{[^}]*cursor:\s*help/);
 });
 
 test("output lands on the open page, on the results root, or nowhere", () => {
