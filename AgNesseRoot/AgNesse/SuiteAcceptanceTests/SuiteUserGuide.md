@@ -20,7 +20,7 @@ Each page in this suite is an example, and the suite runs it. The same pages are
 | [JavaSlim](>JavaSlim) | A Java fixture answers a Slim table |
 | [Property](>Property) | A property table draws inputs, shrinks a failure, and counts as one assertion |
 | [Sequence](>Sequence) | A sequence table draws commands, checks a model, and shrinks a failing sequence |
-| [PythonSlim](>PythonSlim) | A command that is not Java can speak Slim. The `slim/go`, `slim/rust`, and `slim/ts` servers do too |
+| [PythonSlim](>PythonSlim) | `slim/python/slim.py` loads Python fixtures. `tiny_slim.py` is the small protocol demo |
 | [CommandLine](>CommandLine) | `-c` writes JSON and exits with the failure count. `--rerun-failures` skips pages that passed |
 | [Mcp](>Mcp) | `-mcp` serves list_pages, run, and get_results on standard input and output |
 | [JsonErrors](>JsonErrors) | Missing pages, unknown parameters, and refused moves are JSON |
