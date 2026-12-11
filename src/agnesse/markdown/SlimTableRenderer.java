@@ -19,15 +19,12 @@ final class SlimTableRenderer implements NodeRenderer {
   private final HtmlWriter writer;
   private final boolean testPage;
   private final RenderState state;
-  private final ScenarioView scenarios;
-  private int rowIndex;
 
-  SlimTableRenderer(HtmlNodeRendererContext context, boolean testPage, RenderState state, ScenarioView scenarios) {
+  SlimTableRenderer(HtmlNodeRendererContext context, boolean testPage, RenderState state) {
     this.context = context;
     this.writer = context.getWriter();
     this.testPage = testPage;
     this.state = state;
-    this.scenarios = scenarios;
   }
 
   @Override public Set<Class<? extends Node>> getNodeTypes() { return Set.of(TableBlock.class); }
@@ -48,7 +45,6 @@ final class SlimTableRenderer implements NodeRenderer {
       writer.raw("</span></td>\n</tr>\n</table>\n");
       return;
     }
-    rowIndex = 0;
     writeRows(block, table);
   }
 
@@ -89,31 +85,25 @@ final class SlimTableRenderer implements NodeRenderer {
     Node section = block.getFirstChild();
     while (section != null) {
       if (section instanceof TableHead || section instanceof TableBody) {
-        writeSection(section, table);
+        writeSection(section);
       }
       section = section.getNext();
     }
     writer.raw("</table>\n");
   }
 
-  private void writeSection(Node section, SlimMarkdownTable table) {
+  private void writeSection(Node section) {
     Node row = section.getFirstChild();
     while (row != null) {
       if (row instanceof TableRow) {
-        writeRow((TableRow) row, table, rowIndex);
-        rowIndex++;
+        writeRow((TableRow) row);
       }
       row = row.getNext();
     }
   }
 
-  private void writeRow(TableRow row, SlimMarkdownTable table, int index) {
-    List<TableCell> cells = withoutTrailingEmpty(cells(row));
-    writeCellsRow(cells);
-    ScenarioView.Scenario scenario = scenarios.match(table.type(), table.name(), index, texts(cells));
-    if (scenario != null) {
-      writeSteps(scenario);
-    }
+  private void writeRow(TableRow row) {
+    writeCellsRow(withoutTrailingEmpty(cells(row)));
   }
 
   private void writeCellsRow(List<TableCell> cells) {
@@ -130,69 +120,6 @@ final class SlimTableRenderer implements NodeRenderer {
       state.literalCells = false;
       writer.raw("</td>");
     }
-  }
-
-  /** The call is already a row of this table. Its steps follow as more rows. */
-  private void writeSteps(ScenarioView.Scenario scenario) {
-    boolean open = scenarios.enter(scenario.name());
-    try {
-      writeStepRows(scenario.body(), open);
-    } finally {
-      if (open) {
-        scenarios.leave(scenario.name());
-      }
-    }
-  }
-
-  private void writeStepRows(List<List<String>> rows, boolean nested) {
-    for (List<String> row : rows) {
-      List<String> cells = trimmed(row);
-      writeTextRow(cells);
-      if (nested) {
-        writeNested(cells);
-      }
-    }
-  }
-
-  private void writeNested(List<String> cells) {
-    ScenarioView.Scenario scenario = scenarios.match("script", "", 1, cells);
-    if (scenario != null) {
-      writeSteps(scenario);
-    }
-  }
-
-  private void writeTextRow(List<String> cells) {
-    writer.raw("<tr>");
-    writeTextCells(cells);
-    writer.raw("</tr>\n");
-  }
-
-  private void writeTextCells(List<String> cells) {
-    for (String cell : cells) {
-      writer.raw("<td>");
-      writer.text(cell);
-      writer.raw("</td>");
-    }
-  }
-
-  private static List<String> texts(List<TableCell> cells) {
-    List<String> texts = new ArrayList<>();
-    for (TableCell cell : cells) {
-      texts.add(PlainText.of(cell));
-    }
-    return texts;
-  }
-
-  private static List<String> trimmed(List<String> row) {
-    int last = row.size() - 1;
-    while (last > 0 && row.get(last).trim().isEmpty()) {
-      last--;
-    }
-    List<String> kept = new ArrayList<>();
-    for (int i = 0; i <= last; i++) {
-      kept.add(row.get(i));
-    }
-    return kept;
   }
 
   private void renderChildren(Node node) {

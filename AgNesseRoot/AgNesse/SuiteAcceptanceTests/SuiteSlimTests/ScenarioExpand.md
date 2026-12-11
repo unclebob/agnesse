@@ -4,7 +4,7 @@
   "help": null,
   "prune": false
 }
-A scenario call on the page, before the test is run, is an ordinary row. The steps of its definition follow in that same table. Nothing is wrapped in a collapsible or a nested table, and nothing has passed or failed yet. `@name` stays as written.
+A scenario call on the page, before the test is run, is only the call row. The definition's steps stay in the scenario table. They are not copied under the call, and nothing is wrapped in a collapsible. `@name` stays as written.
 
 | scenario | greet | name |
 | --- | --- | --- |
@@ -36,7 +36,7 @@ A scenario call on the page, before the test is run, is an ordinary row. The ste
 | script | page driver |
 | --- |
 | ensure | bundled html contains; | AgNesse.SuiteAcceptanceTests.SuiteSlimTests.ScenarioExpand | <tr><td data-slim="nest"> |
-| ensure | bundled html contains; | AgNesse.SuiteAcceptanceTests.SuiteSlimTests.ScenarioExpand | >library< |
+| ensure | bundled html contains; | AgNesse.SuiteAcceptanceTests.SuiteSlimTests.ScenarioExpand | <tr><td data-slim="from the library"> |
 | ensure | bundled html contains; | AgNesse.SuiteAcceptanceTests.SuiteSlimTests.ScenarioExpand | hello @name |
 | reject | bundled html contains; | AgNesse.SuiteAcceptanceTests.SuiteSlimTests.ScenarioExpand | class="scenario-call" |
 | reject | bundled html contains; | AgNesse.SuiteAcceptanceTests.SuiteSlimTests.ScenarioExpand | class="scenario-toggle" |
