@@ -5,6 +5,7 @@ import agnesse.http.MockResponseSender;
 import org.junit.After;
 import org.junit.Test;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
@@ -34,12 +35,46 @@ public class ResultViewTest {
     assertTrue(html, html.contains("<span class=\"fail\">[1.00] expected [true]</span>"));
     assertTrue(html, html.contains("drew 2.43; shrunk"));
     assertTrue(html, html.contains("&lt;script&gt;alert(1)&lt;/script&gt;"));
-    assertTrue(html, html.contains("$SECRET_token-&gt;[*****]"));
-    assertTrue(html, html.contains("$SECRETx&lt;-[shown]"));
+    assertTrue(html, html.contains("<span class=\"symbol\" title=\"*****\">$SECRET_token</span>"));
+    assertTrue(html, html.contains("<span class=\"symbol\" title=\"shown\">$SECRETx</span>"));
+    assertFalse(html, html.contains("&lt;-"));
+    assertFalse(html, html.contains("-&gt;["));
     assertTrue(html, html.contains("<p class=\"error\">plain note</p>"));
     assertFalse(html, html.contains("<script>"));
     assertFalse(html, html.contains("class=\"fail\">true"));
     assertFalse(html, html.contains("hidden"));
+  }
+
+  @Test
+  public void aVariableKeepsItsValueInTheJsonAndShowsItOnHover() {
+    String value = "{\"status\":\"rejected\",\"reason\":\"Hobbs in 5815.0 is less than Hobbs out 5815.7\"}";
+    String sent = "{\"event\":\"table-done\",\"block\":{\"rows\":[{\"cells\":["
+      + "{\"status\":\"symbol\",\"symbol\":\"C1\",\"expected\":\"$C1=\",\"value\":" + org.json.JSONObject.quote(value) + "},"
+      + "{\"value\":\"prefix $A->[1] and $B<-[2]\"},"
+      + "{\"status\":\"fail\",\"actual\":\"no\",\"expected\":\"prefix $A->[1]\"}"
+      + "]}]}}";
+    String html = ResultView.html(sent);
+    String kept = new org.json.JSONObject(sent).getJSONObject("block").getJSONArray("rows")
+      .getJSONObject(0).getJSONArray("cells").getJSONObject(0).getString("value");
+
+    assertEquals(value, kept);
+    assertTrue(html, html.contains("title=\"{&quot;status&quot;:&quot;rejected&quot;"));
+    assertTrue(html, html.contains(">$C1=</span>"));
+    assertTrue(html, html.contains(">prefix <span class=\"symbol\" title=\"1\">$A</span> and "
+      + "<span class=\"symbol\" title=\"2\">$B</span></td>"));
+    assertTrue(html, html.contains("<span class=\"fail\">[no] expected [prefix <span class=\"symbol\" title=\"1\">$A</span>]</span>"));
+    String noted = ResultView.html(
+      "{\"event\":\"table-done\",\"block\":{\"rows\":["
+      + "{\"cells\":[{\"status\":\"fail\",\"actual\":\"no\",\"expected\":\"yes\",\"error\":{\"message\":\"later\"}}]},"
+      + "{\"cells\":[],\"scenario\":{\"blocks\":[]}},"
+      + "{\"scenario\":{\"blocks\":[]}},"
+      + "{\"cells\":[{\"value\":\"a\"},{\"value\":\"b\"}],\"scenario\":{\"blocks\":[]}}"
+      + "]}}");
+    assertTrue(noted, noted.contains("<td class=\"fail\"><span class=\"fail\">[no] expected [yes]</span> later</td>"));
+    assertEquals(2, noted.split("colspan=\"1\"", -1).length - 1);
+    assertTrue(noted, noted.contains("colspan=\"2\""));
+    assertFalse(html, html.contains("<-["));
+    assertFalse(html, html.contains("->["));
   }
 
   @Test

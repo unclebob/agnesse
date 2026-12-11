@@ -3,6 +3,7 @@
 package agnesse.responders.run.slimResponder;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import agnesse.AgNesseContext;
 import agnesse.html.HtmlUtil;
@@ -240,8 +241,12 @@ public class HtmlSlimResponderTest {
   public void tableWithSymbolSubstitution() throws Exception {
     getResultsForPageContents("!|DT:agnesse.slim.test.TestSlim|\n"
         + "|string|getStringArg?|\n" + "|Bob|$V=|\n" + "|$V|$V|\n");
-    assertEquals("$V<-[Bob]", unescape(HtmlCells.cell(testResults, 0, 2, 1)));
-    assertTrue(unescape(HtmlCells.cell(testResults, 0, 3, 0)), unescape(HtmlCells.cell(testResults, 0, 3, 0)).contains("Bob"));
+    assertEquals("$V=", unescape(HtmlCells.cell(testResults, 0, 2, 1)));
+    assertTrue(HtmlCells.raw(testResults, 0, 2, 1), HtmlCells.raw(testResults, 0, 2, 1).contains("title=\"Bob\""));
+    assertEquals("$V", unescape(HtmlCells.cell(testResults, 0, 3, 0)));
+    assertTrue(HtmlCells.raw(testResults, 0, 3, 0), HtmlCells.raw(testResults, 0, 3, 0).contains("title=\"Bob\""));
+    assertFalse(unescape(testResults).contains("$V<-["));
+    assertFalse(unescape(testResults).contains("$V->["));
   }
 
   private String unescape(String x) {
@@ -253,8 +258,12 @@ public class HtmlSlimResponderTest {
     getResultsForPageContents("!|DT:agnesse.slim.test.TestSlim|\n"
         + "|string|getStringArg?|\n" + "|3|$A=|\n" + "|2|<$A|\n" + "|5|$B=|\n"
         + "|4|$A<_<$B|\n");
-    assertTrue(unescape(HtmlCells.cell(testResults, 0, 3, 1)), unescape(HtmlCells.cell(testResults, 0, 3, 1)).contains("3"));
-    assertTrue(unescape(HtmlCells.cell(testResults, 0, 5, 1)), unescape(HtmlCells.cell(testResults, 0, 5, 1)).contains("5"));
+    assertEquals("2<$A", unescape(HtmlCells.cell(testResults, 0, 3, 1)));
+    assertTrue(HtmlCells.raw(testResults, 0, 3, 1), HtmlCells.raw(testResults, 0, 3, 1).contains("title=\"3\""));
+    String range = unescape(HtmlCells.cell(testResults, 0, 5, 1));
+    assertTrue(range, range.contains("$A") && range.contains("$B") && !range.contains("->["));
+    String rawRange = HtmlCells.raw(testResults, 0, 5, 1);
+    assertTrue(rawRange, rawRange.contains("title=\"3\"") && rawRange.contains("title=\"5\""));
     assertTrue(testResults.contains("class=\"pass\""));
   }
 

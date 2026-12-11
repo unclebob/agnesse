@@ -39,6 +39,46 @@ public class ResultSectionsTest {
   }
 
   @Test
+  public void aSymbolCellShowsTheNameAndHoversTheValue() {
+    String value = "{\"status\":\"rejected\"}";
+    JSONObject symbol = new JSONObject()
+      .put("status", "symbol")
+      .put("symbol", "C1")
+      .put("expected", "$C1=")
+      .put("value", value)
+      .put("actual", value);
+    JSONObject mixed = new JSONObject().put("value", "prefix $A->[1] and $S->[<b>]");
+    JSONObject plain = new JSONObject().put("value", "1 < 0");
+    JSONObject block = new JSONObject().put("rows", new JSONArray().put(
+      new JSONObject().put("cells", new JSONArray().put(symbol).put(mixed).put(plain))));
+
+    String html = ResultHtml.block(block);
+
+    assertTrue(symbol.getString("value").contains("rejected"));
+    assertTrue(html, html.contains("<td class=\"symbol\"><span class=\"symbol\" title=\"{&quot;status&quot;:&quot;rejected&quot;}\">$C1=</span></td>"));
+    assertTrue(html, html.contains("prefix <span class=\"symbol\" title=\"1\">$A</span> and <span class=\"symbol\" title=\"&lt;b&gt;\">$S</span>"));
+    assertTrue(html, html.contains(">1 &lt; 0</td>"));
+    assertFalse(html, html.contains("<-["));
+    assertFalse(html, html.contains("->["));
+    assertTrue(html, html.startsWith("<table class=\"agnesse-table\">"));
+
+    JSONObject named = new JSONObject().put("name", "script").put("rows", new JSONArray());
+    assertTrue(ResultHtml.block(named).contains("class=\"agnesse-table script\""));
+
+    JSONObject kept = new JSONObject()
+      .put("status", "pass")
+      .put("actual", "no")
+      .put("expected", "yes")
+      .put("error", new JSONObject().put("message", "later"));
+    JSONObject compared = new JSONObject().put("actual", "no").put("expected", "yes");
+    String cells = ResultHtml.block(new JSONObject().put("rows", new JSONArray().put(
+      new JSONObject().put("cells", new JSONArray().put(kept).put(compared)))));
+    assertTrue(cells, cells.contains("<td class=\"pass\">"));
+    assertTrue(cells, cells.contains(">no</td>"));
+    assertFalse(cells, cells.contains("class=\"error\">no"));
+  }
+
+  @Test
   public void htmlUsesTheCellStatus() {
     String html = ResultHtml.block(block("pass", "exception"));
     assertTrue(html.contains("class=\"pass\""));
