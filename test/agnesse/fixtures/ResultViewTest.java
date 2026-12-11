@@ -35,8 +35,8 @@ public class ResultViewTest {
     assertTrue(html, html.contains("<span class=\"fail\">[1.00] expected [true]</span>"));
     assertTrue(html, html.contains("drew 2.43; shrunk"));
     assertTrue(html, html.contains("&lt;script&gt;alert(1)&lt;/script&gt;"));
-    assertTrue(html, html.contains("<span class=\"symbol\" title=\"*****\">$SECRET_token</span>"));
-    assertTrue(html, html.contains("<span class=\"symbol\" title=\"shown\">$SECRETx</span>"));
+    assertTrue(html, html.contains("<span class=\"symbol\" tabindex=\"0\" data-value=\"*****\">$SECRET_token</span>"));
+    assertTrue(html, html.contains("<span class=\"symbol\" tabindex=\"0\" data-value=\"shown\">$SECRETx</span>"));
     assertFalse(html, html.contains("&lt;-"));
     assertFalse(html, html.contains("-&gt;["));
     assertTrue(html, html.contains("<p class=\"error\">plain note</p>"));
@@ -58,11 +58,12 @@ public class ResultViewTest {
       .getJSONObject(0).getJSONArray("cells").getJSONObject(0).getString("value");
 
     assertEquals(value, kept);
-    assertTrue(html, html.contains("title=\"{&quot;status&quot;:&quot;rejected&quot;"));
+    assertTrue(html, html.contains("data-value=\"{&quot;status&quot;:&quot;rejected&quot;"));
+    assertFalse(html, html.contains("title="));
     assertTrue(html, html.contains(">$C1=</span>"));
-    assertTrue(html, html.contains(">prefix <span class=\"symbol\" title=\"1\">$A</span> and "
-      + "<span class=\"symbol\" title=\"2\">$B</span></td>"));
-    assertTrue(html, html.contains("<span class=\"fail\">[no] expected [prefix <span class=\"symbol\" title=\"1\">$A</span>]</span>"));
+    assertTrue(html, html.contains(">prefix <span class=\"symbol\" tabindex=\"0\" data-value=\"1\">$A</span> and "
+      + "<span class=\"symbol\" tabindex=\"0\" data-value=\"2\">$B</span></td>"));
+    assertTrue(html, html.contains("<span class=\"fail\">[no] expected [prefix <span class=\"symbol\" tabindex=\"0\" data-value=\"1\">$A</span>]</span>"));
     String noted = ResultView.html(
       "{\"event\":\"table-done\",\"block\":{\"rows\":["
       + "{\"cells\":[{\"status\":\"fail\",\"actual\":\"no\",\"expected\":\"yes\",\"error\":{\"message\":\"later\"}}]},"
@@ -71,8 +72,8 @@ public class ResultViewTest {
       + "{\"cells\":[{\"value\":\"a\"},{\"value\":\"b\"}],\"scenario\":{\"blocks\":[]}}"
       + "]}}");
     assertTrue(noted, noted.contains("<td class=\"fail\"><span class=\"fail\">[no] expected [yes]</span> later</td>"));
-    assertEquals(2, noted.split("colspan=\"1\"", -1).length - 1);
-    assertTrue(noted, noted.contains("colspan=\"2\""));
+    assertEquals(3, noted.split("colspan=\"2\"", -1).length - 1);
+    assertFalse(noted, noted.contains("colspan=\"1\""));
     assertFalse(html, html.contains("<-["));
     assertFalse(html, html.contains("->["));
   }
@@ -108,6 +109,25 @@ public class ResultViewTest {
     assertFalse(html, html.contains("<details class=\"scenario-call pass\" open>"));
     assertTrue(html, html.contains("[no] expected [yes]"));
     assertTrue(html, html.contains(">pass</td>"));
+  }
+
+  @Test
+  public void aScenarioSpansEveryColumnOfItsOwnTable() {
+    String html = ResultView.html(
+      "{\"event\":\"table-done\",\"block\":{\"name\":\"script\",\"rows\":["
+      + "{\"cells\":[{\"value\":\"check\"},{\"value\":\"echo\"},{\"value\":\"a\"},{\"value\":\"b\"}]},"
+      + "{\"cells\":[{\"value\":\"greet\"},{\"value\":\"world\"}],\"scenario\":{\"blocks\":["
+      + "{\"name\":\"script\",\"rows\":["
+      + "{\"cells\":[{\"value\":\"x\"},{\"value\":\"y\"},{\"value\":\"z\"}]},"
+      + "{\"cells\":[{\"value\":\"inner\"}],\"scenario\":{\"blocks\":[]}}"
+      + "]}]}"
+      + "}]}}");
+
+    assertTrue(html, html.contains("<details class=\"scenario-call\">"));
+    assertTrue(html, html.contains("colspan=\"4\""));
+    assertTrue(html, html.contains("colspan=\"3\""));
+    assertFalse(html, html.contains("colspan=\"2\""));
+    assertFalse(html, html.contains("colspan=\"1\""));
   }
 
   @Test
@@ -169,6 +189,8 @@ public class ResultViewTest {
 
     assertTrue(html, html.contains("class=\"fail\""));
     assertTrue(html, html.contains("1.00"));
+    assertTrue(new ResultView().renderedResultContains("1.00"));
+    assertFalse(new ResultView().renderedResultContains(null));
   }
 
   @Test

@@ -77,7 +77,8 @@ public final class SymbolHtml {
   }
 
   private static String span(String visible, String value) {
-    return "<span class=\"symbol\" title=\"" + escapeAttr(value) + "\">" + HtmlUtil.escapeHTML(visible) + "</span>";
+    return "<span class=\"symbol\" tabindex=\"0\" data-value=\"" + escapeAttr(value) + "\">"
+      + HtmlUtil.escapeHTML(visible) + "</span>";
   }
 
   private static Name readName(String raw, int start) {

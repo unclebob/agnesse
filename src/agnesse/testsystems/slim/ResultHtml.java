@@ -23,23 +23,41 @@ public final class ResultHtml {
     }
     html.append("\">\n");
     JSONArray rows = block.optJSONArray("rows");
+    int width = width(rows);
     if (rows != null) {
       for (int i = 0; i < rows.length(); i++) {
-        html.append(row(rows.getJSONObject(i)));
+        html.append(row(rows.getJSONObject(i), width));
       }
     }
     html.append("</table>\n");
     return html.toString();
   }
 
-  private static String row(JSONObject row) {
+  private static int width(JSONArray rows) {
+    int width = 1;
+    if (rows == null) {
+      return width;
+    }
+    for (int i = 0; i < rows.length(); i++) {
+      width = Math.max(width, count(rows.getJSONObject(i).optJSONArray("cells")));
+    }
+    return width;
+  }
+
+  private static int count(JSONArray cells) {
+    if (cells == null) {
+      return 0;
+    }
+    return cells.length();
+  }
+
+  private static String row(JSONObject row, int width) {
     JSONArray cells = row.optJSONArray("cells");
     String rendered = cellsHtml(cells);
     if (row.isNull("scenario")) {
       return "<tr>" + rendered + "</tr>\n";
     }
-    int span = cells == null ? 1 : Math.max(1, cells.length());
-    return "<tr><td colspan=\"" + span + "\">" + scenario(row.getJSONObject("scenario"), rendered) + "</td></tr>\n";
+    return "<tr><td colspan=\"" + width + "\">" + scenario(row.getJSONObject("scenario"), rendered) + "</td></tr>\n";
   }
 
   private static String cellsHtml(JSONArray cells) {

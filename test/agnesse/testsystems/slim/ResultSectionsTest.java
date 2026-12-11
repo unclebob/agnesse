@@ -55,8 +55,8 @@ public class ResultSectionsTest {
     String html = ResultHtml.block(block);
 
     assertTrue(symbol.getString("value").contains("rejected"));
-    assertTrue(html, html.contains("<td class=\"symbol\"><span class=\"symbol\" title=\"{&quot;status&quot;:&quot;rejected&quot;}\">$C1=</span></td>"));
-    assertTrue(html, html.contains("prefix <span class=\"symbol\" title=\"1\">$A</span> and <span class=\"symbol\" title=\"&lt;b&gt;\">$S</span>"));
+    assertTrue(html, html.contains("<td class=\"symbol\"><span class=\"symbol\" tabindex=\"0\" data-value=\"{&quot;status&quot;:&quot;rejected&quot;}\">$C1=</span></td>"));
+    assertTrue(html, html.contains("prefix <span class=\"symbol\" tabindex=\"0\" data-value=\"1\">$A</span> and <span class=\"symbol\" tabindex=\"0\" data-value=\"&lt;b&gt;\">$S</span>"));
     assertTrue(html, html.contains(">1 &lt; 0</td>"));
     assertFalse(html, html.contains("<-["));
     assertFalse(html, html.contains("->["));
