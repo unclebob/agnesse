@@ -20,7 +20,7 @@ public class RenderedSectionTest {
     String html = testHtml("AgNesse.SuiteAcceptanceTests.SuiteSlimTests.ChainTest");
 
     assertTrue(html, html.contains(marker("AgNesse.SuiteAcceptanceTests.SuiteSlimTests.SetUp", "SetUp")));
-    assertTrue(html, html.contains(marker("AgNesse.SuiteAcceptanceTests.TearDown", "TearDown")));
+    assertTrue(html, html.contains(marker("AgNesse.SuiteAcceptanceTests.SuiteSlimTests.TearDown", "TearDown")));
     assertTrue(html, html.contains(marker("AgNesse.SuiteAcceptanceTests.ScenarioLibrary", "ScenarioLibrary")));
     assertFalse(html, html.contains("<summary>SetUp</summary>"));
   }

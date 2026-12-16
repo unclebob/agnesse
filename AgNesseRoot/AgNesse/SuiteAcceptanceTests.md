@@ -34,8 +34,6 @@ define SLIM_PORT
 ## *Utilities*
  - SuiteAcceptanceTests.PageHeader
  - SuiteAcceptanceTests.PageFooter
- - SuiteAcceptanceTests.SetUp
- - SuiteAcceptanceTests.TearDown
 
 ---
 ## Collapse Set Up and Tear Down

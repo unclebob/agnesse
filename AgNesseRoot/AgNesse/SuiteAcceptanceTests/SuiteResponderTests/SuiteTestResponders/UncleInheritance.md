@@ -4,7 +4,7 @@
   "help": null,
   "prune": false
 }
-A `SetUp`, `TearDown`, `SuiteSetUp`, `SuiteTearDown`, and `ScenarioLibrary` that belong to an ancestor are applied to a grandchild. The `SetUp` has to run: the grandchild names `test slim`, which exists only because that `SetUp` imports `agnesse.slim.test`.
+A `SetUp`, `TearDown`, `SuiteSetUp`, `SuiteTearDown`, and `ScenarioLibrary` that belong to an ancestor are applied to a grandchild. The `SetUp` has to run: the grandchild names `test slim`, which exists only because that `SetUp` imports `agnesse.slim.test`. A nearer `SetUp` runs after the ancestor `SetUp`. It does not replace it.
 
 | Library |
 | --- |
@@ -38,7 +38,6 @@ A `SetUp`, `TearDown`, `SuiteSetUp`, `SuiteTearDown`, and `ScenarioLibrary` that
 | given page | UncleLibrary.Mid.Leaf | with content | \| import \|<br>\| --- \|<br>\| agnesse.fixtures \|<br><br>\| script \| echo fixture \|<br>\| --- \|<br>\| from the uncle \| |
 | make a test page | UncleLibrary.Mid.Leaf |
 | page | UncleInherit.Mid.Leaf?test&format=json | should match | uncle setup.*hi.*uncle teardown |
-| page | UncleNear.Mid.Leaf?test&format=json | should contain | near setup |
-| page | UncleNear.Mid.Leaf?test&format=json | should not contain | far setup |
+| page | UncleNear.Mid.Leaf?test&format=json | should match | far setup.*near setup.*hi |
 | page | UncleSuite?suite&format=json | should match | suite uncle setup.*child ran.*suite uncle teardown |
 | page | UncleLibrary.Mid.Leaf?test&format=json | should contain | from uncle |
