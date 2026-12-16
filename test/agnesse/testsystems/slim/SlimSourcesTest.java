@@ -58,6 +58,37 @@ public class SlimSourcesTest {
   }
 
   @Test
+  public void nestedSetUpsRunOuterFirstAndTearDownsInnerFirst() {
+    WikiPage leaf = wiki(
+      "Outer.SetUp", table("outer-setup"),
+      "Outer.TearDown", table("outer-teardown"),
+      "Outer.Mid.SetUp", table("mid-setup"),
+      "Outer.Mid.TearDown", table("mid-teardown"),
+      "Outer.Mid.Inner.SetUp", table("inner-setup"),
+      "Outer.Mid.Inner.TearDown", table("inner-teardown"),
+      "Outer.Mid.Inner.Leaf", table("the-leaf")
+    ).getPageCrawler().getPage(PathParser.parse("Outer.Mid.Inner.Leaf"));
+
+    assertEquals(
+      List.of("outer-setup", "mid-setup", "inner-setup", "the-leaf", "inner-teardown", "mid-teardown", "outer-teardown"),
+      heads(collect(leaf)));
+  }
+
+  @Test
+  public void aLevelWithNoSetUpIsSkipped() {
+    WikiPage leaf = wiki(
+      "Gap.SetUp", table("gap-outer-setup"),
+      "Gap.Mid.TearDown", table("gap-mid-teardown"),
+      "Gap.Mid.Inner.SetUp", table("gap-inner-setup"),
+      "Gap.Mid.Inner.Leaf", table("gap-leaf")
+    ).getPageCrawler().getPage(PathParser.parse("Gap.Mid.Inner.Leaf"));
+
+    assertEquals(
+      List.of("gap-outer-setup", "gap-inner-setup", "gap-leaf", "gap-mid-teardown"),
+      heads(collect(leaf)));
+  }
+
+  @Test
   public void suiteSetUpAndTearDownAreSeparatePages() {
     SlimSources sources = collect(wiki(
       "SuiteSetUp", table("suite setup"),

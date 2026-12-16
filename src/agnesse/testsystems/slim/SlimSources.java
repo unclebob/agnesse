@@ -65,9 +65,13 @@ public final class SlimSources {
     for (WikiPage library : test.getScenarioLibraries()) {
       sources.addPage(library, context, false, seen);
     }
-    sources.addPage(test.getSetUp(), context, false, seen);
+    for (WikiPage setUp : test.getSetUps()) {
+      sources.addPage(setUp, context, false, seen);
+    }
     sources.addPage(context, context, false, seen);
-    sources.addPage(test.getTearDown(), context, true, seen);
+    for (WikiPage tearDown : test.getTearDowns()) {
+      sources.addPage(tearDown, context, true, seen);
+    }
     return sources;
   }
 
