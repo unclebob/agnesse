@@ -151,6 +151,70 @@ public class WikiTestPageTest {
   }
 
   @Test
+  public void setUpsRunOuterFirstAndTearDownsInnerFirst() throws Exception {
+    addPage("Outer.SetUp", "OUTER-SETUP");
+    addPage("Outer.TearDown", "OUTER-TEARDOWN");
+    addPage("Outer.Mid.SetUp", "MID-SETUP");
+    addPage("Outer.Mid.TearDown", "MID-TEARDOWN");
+    addPage("Outer.Mid.Inner.SetUp", "INNER-SETUP");
+    addPage("Outer.Mid.Inner.TearDown", "INNER-TEARDOWN");
+    WikiPage page = addPage("Outer.Mid.Inner.Leaf", "THE-LEAF");
+
+    String html = new WikiTestPage(page).getHtml();
+
+    int outerSetUp = html.indexOf("OUTER-SETUP");
+    int midSetUp = html.indexOf("MID-SETUP");
+    int innerSetUp = html.indexOf("INNER-SETUP");
+    int leaf = html.indexOf("THE-LEAF");
+    int innerTearDown = html.indexOf("INNER-TEARDOWN");
+    int midTearDown = html.indexOf("MID-TEARDOWN");
+    int outerTearDown = html.indexOf("OUTER-TEARDOWN");
+    assertTrue(outerSetUp >= 0 && outerSetUp < midSetUp);
+    assertTrue(midSetUp < innerSetUp);
+    assertTrue(innerSetUp < leaf);
+    assertTrue(leaf < innerTearDown);
+    assertTrue(innerTearDown < midTearDown);
+    assertTrue(midTearDown < outerTearDown);
+  }
+
+  @Test
+  public void aLevelWithNoSetUpIsSkipped() throws Exception {
+    addPage("Gap.SetUp", "GAP-OUTER-SETUP");
+    addPage("Gap.Mid.TearDown", "GAP-MID-TEARDOWN");
+    addPage("Gap.Mid.Inner.SetUp", "GAP-INNER-SETUP");
+    WikiPage page = addPage("Gap.Mid.Inner.Leaf", "GAP-LEAF");
+
+    String html = new WikiTestPage(page).getHtml();
+
+    int outerSetUp = html.indexOf("GAP-OUTER-SETUP");
+    int innerSetUp = html.indexOf("GAP-INNER-SETUP");
+    int leaf = html.indexOf("GAP-LEAF");
+    int midTearDown = html.indexOf("GAP-MID-TEARDOWN");
+    assertTrue(outerSetUp >= 0 && outerSetUp < innerSetUp);
+    assertTrue(innerSetUp < leaf);
+    assertTrue(leaf < midTearDown);
+    assertNotSubString("GAP-MID-SETUP", html);
+  }
+
+  @Test
+  public void suiteSetUpAndTearDownDoNotIncludeSetUpOrTearDown() throws Exception {
+    addPage("Outer.SetUp", "OUTER-SETUP");
+    addPage("Outer.TearDown", "OUTER-TEARDOWN");
+    WikiPage suiteSetUp = addPage("Outer.SuiteSetUp", "SUITE-SETUP-PAGE");
+    WikiPage suiteTearDown = addPage("Outer.SuiteTearDown", "SUITE-TEARDOWN-PAGE");
+
+    String setUpHtml = new WikiTestPage(suiteSetUp).getHtml();
+    String tearDownHtml = new WikiTestPage(suiteTearDown).getHtml();
+
+    assertSubString("SUITE-SETUP-PAGE", setUpHtml);
+    assertNotSubString("OUTER-SETUP", setUpHtml);
+    assertNotSubString("OUTER-TEARDOWN", setUpHtml);
+    assertSubString("SUITE-TEARDOWN-PAGE", tearDownHtml);
+    assertNotSubString("OUTER-SETUP", tearDownHtml);
+    assertNotSubString("OUTER-TEARDOWN", tearDownHtml);
+  }
+
+  @Test
   public void includesSetupTearDownUnclesInOrder() throws Exception {
     addPage("TestPage.SuiteSetUp", "child set up");
     addPage("TestPage.SuiteTearDown", "child tear down");

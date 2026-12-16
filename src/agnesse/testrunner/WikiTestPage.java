@@ -50,11 +50,11 @@ public class WikiTestPage implements TestPage {
 
   protected void addLeadingHtml(StringBuilder html) {
     appendPages(html, getScenarioLibraries());
-    appendPage(html, getSetUp());
+    appendPages(html, getSetUps());
   }
 
   protected void addTrailingHtml(StringBuilder html) {
-    appendTearDown(html, getTearDown());
+    appendTearDowns(html, getTearDowns());
   }
 
   protected void appendPages(StringBuilder html, List<WikiPage> pages) {
@@ -79,14 +79,6 @@ public class WikiTestPage implements TestPage {
       return ((MarkdownPage) page).getHtmlWithin(sourcePage);
     }
     return page.getHtml();
-  }
-
-  private void appendPage(StringBuilder html, WikiPage page) {
-    appendIncluded(html, page, false);
-  }
-
-  private void appendTearDown(StringBuilder html, WikiPage page) {
-    appendIncluded(html, page, true);
   }
 
   private void appendIncluded(StringBuilder html, WikiPage page, boolean tearDown) {
@@ -158,12 +150,21 @@ public class WikiTestPage implements TestPage {
     return scenarioLibraries;
   }
 
-  public WikiPage getSetUp() {
-    return isSuiteSetUpOrTearDownPage() ? null : findInheritedPage(SET_UP);
+  public List<WikiPage> getSetUps() {
+    return List.copyOf(inheritedAdjuncts(SET_UP));
   }
 
-  public WikiPage getTearDown() {
-    return isSuiteSetUpOrTearDownPage() ? null : findInheritedPage(TEAR_DOWN);
+  public List<WikiPage> getTearDowns() {
+    LinkedList<WikiPage> tearDowns = new LinkedList<>(inheritedAdjuncts(TEAR_DOWN));
+    Collections.reverse(tearDowns);
+    return List.copyOf(tearDowns);
+  }
+
+  private List<WikiPage> inheritedAdjuncts(String pageName) {
+    if (isSuiteSetUpOrTearDownPage()) {
+      return List.of();
+    }
+    return findUncles(pageName);
   }
 
   protected boolean isSuiteSetUpOrTearDownPage() {
