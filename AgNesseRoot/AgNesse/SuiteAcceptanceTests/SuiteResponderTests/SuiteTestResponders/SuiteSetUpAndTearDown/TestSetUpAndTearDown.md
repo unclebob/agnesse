@@ -4,7 +4,7 @@
   "help": null,
   "prune": false
 }
-A static page does not run `SetUp` or `TearDown`. A test page does, and a nearer one replaces the one above it.
+A static page does not run `SetUp` or `TearDown`. A test page runs every `SetUp` from the outermost suite down to its own suite, outer first, and every `TearDown` on that path, inner first. A level with no such page is skipped.
 
 | Library |
 | --- |

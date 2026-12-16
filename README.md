@@ -32,7 +32,7 @@ A wiki page is an executable acceptance test. You write the example in tables. A
 ### How a page runs
 
 1. You open a test page in the browser and click Test, or you run `-c Wiki.Path?test` on the command line.
-2. AgNesse assembles one document for that page: inherited `SuiteSetUp` pages, `ScenarioLibrary` pages, `SetUp`, the page itself (including `include` blocks), `TearDown`, then `SuiteTearDown` pages.
+2. AgNesse assembles one document for that page: inherited `SuiteSetUp` pages, `ScenarioLibrary` pages, every `SetUp` from the outermost suite inward, the page itself (including `include` blocks), every `TearDown` from the test's suite outward, then `SuiteTearDown` pages.
 3. GitHub-flavored Markdown tables become Slim tables. A table whose first cell is `comment` (or `comment:…`) is skipped. Fenced `agnesse` blocks are commands, not tables.
 4. Each Slim table is compiled into instructions: construct a fixture, call methods, assign symbols, import a package.
 5. AgNesse starts a Slim server (or connects to one) and sends those instructions. The default server is Java. A page can start a different process.
@@ -51,15 +51,15 @@ A suite can define classpath entries, `COMMAND_PATTERN`, and `SLIM_PORT`. Child 
 
 `"type": "test"` is a test. `"type": "test-adjunct"` is included into a test. The adjunct names are `SetUp`, `TearDown`, `SuiteSetUp`, `SuiteTearDown`, and `ScenarioLibrary`. Their tables are Slim tables. Requesting `?test` on a test-adjunct page is an error. MCP lists those pages and does not run them on their own.
 
-Composition, nearest ancestor first unless noted:
+Composition:
 
 | Page | When it runs |
 | --- | --- |
 | `ScenarioLibrary` | Every uncle named `ScenarioLibrary` is included, outer first, before `SetUp`. Set `INCLUDE_SCENARIO_LIBRARIES` to `false` to skip them. |
 | `SuiteSetUp` | The nearest uncle, before `SetUp`. Set `ALL_UNCLE_SUITE_SETUPS` to `true` to include every uncle. |
-| `SetUp` | The closest inherited `SetUp`, before the page body. |
+| `SetUp` | Every `SetUp` from the outermost suite down to the test's own suite, outer first, before the page body. A level with no `SetUp` is skipped. |
 | the test page | The page you asked to run, with its `include` blocks. |
-| `TearDown` | The closest inherited `TearDown`, after the page body. |
+| `TearDown` | Every `TearDown` on that same path, inner first, after the page body. A level with no `TearDown` is skipped. |
 | `SuiteTearDown` | The nearest uncle, after `TearDown`. With `ALL_UNCLE_SUITE_SETUPS`, every uncle, inner first. |
 
 `SetUp` and `TearDown` are not included when the page being run is itself a `SuiteSetUp` or `SuiteTearDown`.

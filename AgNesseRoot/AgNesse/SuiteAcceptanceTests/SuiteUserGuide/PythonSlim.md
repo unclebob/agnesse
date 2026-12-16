@@ -14,7 +14,7 @@
 
 `AgNesseRoot/files/agnesse/tiny_slim.py` is the small protocol demo still used by the property and sequence pages. It answers `world` from `hello`. It does not load a fixture class.
 
-The shop classes are `slim/python/fixtures/invoice.py`. `Gate` is `slim/python/fixtures/gate.py`. A decision table prices a line. A script totals the bill, stores `$saved`, and asks the tax library. A query reads the price list. A register delegates to the invoice. A sequence opens the gate, and a second sequence books the one safe seat on two threads. The same tables are acceptance tests under `SuiteSlimTests.PythonServer`.
+The shop classes are `slim/python/fixtures/invoice.py`. `Gate` is `slim/python/fixtures/gate.py`. A decision table prices a line. A script totals the bill, stores `$saved`, and asks the tax library. A query reads the price list. A register delegates to the invoice. A sequence opens the gate, and a second sequence books the one safe seat on two threads. The same tables are acceptance tests under `PythonServer`.
 
 ```
 python3 slim/python/slim.py

@@ -4,10 +4,6 @@
   "help": null,
   "prune": false
 }
-```agnesse
-include <SuiteAcceptanceTests.SetUp
-```
-
 | Library |
 | --- |
 | page driver |

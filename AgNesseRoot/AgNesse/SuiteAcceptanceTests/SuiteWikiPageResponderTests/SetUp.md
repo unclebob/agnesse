@@ -4,9 +4,13 @@
   "help": null,
   "prune": false
 }
-```agnesse
-include <SuiteAcceptanceTests.SetUp
-```
+| Import |
+| --- |
+| agnesse.fixtures |
+
+
+| StartTestAgNesse |
+| --- |
 
 | Library |
 | --- |
