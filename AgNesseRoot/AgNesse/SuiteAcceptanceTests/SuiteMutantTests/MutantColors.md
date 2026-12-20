@@ -8,7 +8,7 @@ Individual cells keep pass and fail. The test page and the suite row use killed 
 
 | script | page builder |
 | --- | --- |
-| line | \| script \| echo fixture \| |
+| line | \| script \| agnesse.fixtures.EchoFixture \| |
 | line | \| --- \| --- \| --- \| |
 | line | \| check \| echo \| hello \| goodbye \| |
 | attributes | Mutant=true |
@@ -16,7 +16,7 @@ Individual cells keep pass and fail. The test page and the suite row use killed 
 
 | script | page builder |
 | --- | --- |
-| line | \| script \| echo fixture \| |
+| line | \| script \| agnesse.fixtures.EchoFixture \| |
 | line | \| --- \| --- \| --- \| |
 | line | \| check \| echo \| hello \| hello \| |
 | attributes | Mutant=true |
@@ -24,7 +24,7 @@ Individual cells keep pass and fail. The test page and the suite row use killed 
 
 | script | page builder |
 | --- | --- |
-| line | \| script \| echo fixture \| |
+| line | \| script \| agnesse.fixtures.EchoFixture \| |
 | line | \| --- \| --- \| --- \| |
 | line | \| check \| echo \| hello \| goodbye \| |
 | attributes | Mutant=true |
@@ -32,7 +32,7 @@ Individual cells keep pass and fail. The test page and the suite row use killed 
 
 | script | page builder |
 | --- | --- |
-| line | \| script \| echo fixture \| |
+| line | \| script \| agnesse.fixtures.EchoFixture \| |
 | line | \| --- \| --- \| --- \| |
 | line | \| check \| echo \| hello \| hello \| |
 | attributes | Mutant=true |
