@@ -13,4 +13,7 @@ A suite page offers Suite in the menu.
 | check | request page | NavSuite | 200 |
 | ensure | content contains | href="NavSuite?suite" |
 | ensure | content contains | >Suite</a> |
+| ensure | content contains | href="NavSuite?mutants" |
+| ensure | content contains | accesskey="m" |
+| ensure | content contains | Mousetrap.bind('m' |
 | reject | content contains | NavSuite?test |

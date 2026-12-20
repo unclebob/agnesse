@@ -71,7 +71,14 @@ Individual cells keep pass and fail. The test page and the suite row use killed 
 | script | page driver |
 | --- | --- |
 | check | request page | ColorSuite?suite&format=json | 200 |
+| reject | content contains | "status":"killed" |
+| reject | content contains | "status":"survived" |
+| check | request page | ColorSuite?mutants&format=json | 200 |
 | ensure | content contains | "status":"killed" |
 | ensure | content contains | "status":"survived" |
 | check | request page | ColorKilled | 200 |
 | ensure | content contains | ColorKilled?test |
+| check | request page | ColorSuite | 200 |
+| ensure | content contains | ColorSuite?mutants |
+| ensure | content contains | accesskey="m" |
+| ensure | content contains | Mousetrap.bind('m' |
