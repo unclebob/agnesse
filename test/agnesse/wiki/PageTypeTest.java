@@ -20,6 +20,7 @@ public class PageTypeTest {
   public void fromString() {
     assertEquals(SUITE, PageType.fromString("Suite"));
     assertEquals(TEST, PageType.fromString(TEST.toString()));
+    assertEquals(MUTANT, PageType.fromString("Mutant"));
     assertEquals(STATIC, PageType.fromString("Static"));
 
     try {
@@ -83,6 +84,7 @@ public class PageTypeTest {
     addTestData(values, TEST, "PageExample");
 
     addTestData(values, STATIC, "NormalPage");
+    addTestData(values, STATIC, "MutantPage");
 
     addTestData(values, STATIC, "PageHeader");
     addTestData(values, STATIC, "PageFooter");
@@ -117,6 +119,8 @@ public class PageTypeTest {
     assertEquals("static", PageType.storedType(page.getData()));
     assertEquals("suite", PageType.storedType(createSuitePage().getData()));
     assertEquals("test", PageType.storedType(createTestPage().getData()));
+    assertEquals(MUTANT, PageType.parseFrontMatter("mutant"));
+    assertEquals("mutant", MUTANT.frontMatter());
 
     PageData data = page.getData();
     data.setAttribute(TEST.toString());
@@ -139,6 +143,15 @@ public class PageTypeTest {
     assertTrue(TestAdjunct.named("SetUp"));
     assertFalse(TestAdjunct.named(null));
     assertFalse(TestAdjunct.named("Plain"));
+
+    data = page.getData();
+    PageType.applyTo(data.getProperties(), "mutant");
+    page.commit(data);
+    assertEquals(MUTANT, PageType.fromWikiPage(page));
+    assertEquals("mutant", PageType.storedType(page.getData()));
+    assertTrue(PageType.runsAsTest(page));
+    assertTrue(PageType.isMutant(page));
+    assertFalse(PageType.runsAsTest(createSuitePage()));
   }
 
   @Test

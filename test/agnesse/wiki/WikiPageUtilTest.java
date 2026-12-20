@@ -58,6 +58,14 @@ public class WikiPageUtilTest {
     assertFalse(WikiPageUtil.isTestPage(page));
     assertTrue(WikiPageUtil.rendersSlimTables(page));
     assertTrue(TestAdjunct.is(page));
+
+    data = page.getData();
+    data.removeAttribute(TestAdjunct.TYPE);
+    data.setAttribute("Mutant");
+    page.commit(data);
+    assertTrue(WikiPageUtil.isTestPage(page));
+    assertTrue(WikiPageUtil.rendersSlimTables(page));
+    assertTrue(PageType.isMutant(page));
   }
 
   @Test

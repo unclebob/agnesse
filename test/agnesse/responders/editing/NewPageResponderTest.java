@@ -70,6 +70,7 @@ public class NewPageResponderTest {
 
     String body = ((SimpleResponse) responder.makeResponse(context, request)).getContent();
 
+    assertSubString("pageType_Mutant", body);
     assertSubString("pageType_test-adjunct", body);
     assertSubString("value=\"test-adjunct\"", body);
     assertSubString("'SetUp'", body);
