@@ -1,6 +1,7 @@
 package agnesse.responders;
 
 import agnesse.wiki.PageData;
+import agnesse.wiki.PageType;
 import agnesse.wiki.PathParser;
 import agnesse.wiki.WikiPage;
 import agnesse.wiki.WikiPagePath;
@@ -21,6 +22,10 @@ public class WikiPageActions {
 
   public boolean isSuitePage() {
     return hasAction("Suite");
+  }
+
+  public boolean isMutantsPage() {
+    return page != null && (isSuitePage() || PageType.fromWikiPage(page) == PageType.TEST);
   }
 
   public boolean isWithEdit() {

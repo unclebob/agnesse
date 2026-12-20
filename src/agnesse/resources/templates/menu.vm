@@ -6,6 +6,9 @@
     #if( $actions.testPage )
         <li><a class="nav-link text-secondary" href="$localPath?test" accesskey="t">Test</a></li>
     #end
+    #if( $actions.mutantsPage )
+        <li><a class="nav-link text-secondary" href="$localPath?mutants" accesskey="m">Mutants</a></li>
+    #end
     #if( $actions.withEdit)
         <li><a class="nav-link text-secondary" href="$localPath?edit" accesskey="e">Edit</a></li>
     #end
