@@ -299,6 +299,37 @@ public class TestResponderTest {
   }
 
   @Test
+  public void aKilledMutantExitsZeroAndASurvivingMutantExitsOne() throws Exception {
+    WikiPage killed = WikiPageUtil.addPage(root, PathParser.parse("KilledCase"), classpathWidgets() + failFixtureTable());
+    PageData killedData = killed.getData();
+    killedData.setAttribute("Mutant");
+    killed.commit(killedData);
+    request.setResource("KilledCase");
+    request.addInput("format", "json");
+    response = responder.makeResponse(context, request);
+    sender = new MockResponseSender();
+    sender.doSending(response);
+    results = sender.sentData();
+    assertTrue(results, results.contains("\"status\":\"killed\""));
+    assertTrue(results, results.contains("\"status\":\"fail\""));
+    assertSubString("Exit-Code: 0", results);
+
+    request = new MockRequest();
+    WikiPage survived = WikiPageUtil.addPage(root, PathParser.parse("SurvivedCase"), classpathWidgets() + passFixtureTable());
+    PageData survivedData = survived.getData();
+    survivedData.setAttribute("Mutant");
+    survived.commit(survivedData);
+    request.setResource("SurvivedCase");
+    request.addInput("format", "json");
+    response = new TestResponder().makeResponse(context, request);
+    sender = new MockResponseSender();
+    sender.doSending(response);
+    results = sender.sentData();
+    assertTrue(results, results.contains("\"status\":\"survived\""));
+    assertSubString("Exit-Code: 1", results);
+  }
+
+  @Test
   public void jsonFormatForFailingTest() throws Exception {
     request.addInput("format", "json");
     doSimpleRun(failFixtureTable());

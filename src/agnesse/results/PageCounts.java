@@ -63,6 +63,15 @@ public final class PageCounts {
   }
 
   public static String status(String pageName, JSONObject counts) {
+    return status(pageName, counts, false);
+  }
+
+  public static String status(String pageName, JSONObject counts, boolean mutant) {
+    String status = classify(pageName, counts);
+    return mutant ? ExecutionResult.mutantStatus(status) : status;
+  }
+
+  private static String classify(String pageName, JSONObject counts) {
     if (counts.getInt("wrong") > 0) {
       return "fail";
     }

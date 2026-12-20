@@ -1229,6 +1229,86 @@ test("output lands on the open page, on the results root, or nowhere", () => {
   assert.equal(dropped.document.querySelector("p.error"), null);
 });
 
+test("killed and survived mutants color the suite row and a one-page summary", () => {
+  const css = fs.readFileSync(cssPath, "utf8");
+  assert.match(css, /\.killed\s*\{[^}]*background:\s*#dfd/);
+  assert.match(css, /\.survived\s*\{[^}]*background:\s*#fdd/);
+  assert.match(css, /\.pass\s*\{[^}]*background:\s*#cfc/);
+  assert.match(css, /\.fail\s*\{[^}]*background:\s*#fcc/);
+
+  const suite = render([
+    { event: "run-started", pages: 2, root: "Suite" },
+    { event: "page-started", path: "Suite.Killed" },
+    {
+      event: "table-done",
+      path: "Suite.Killed",
+      block: { name: "script", rows: [{ cells: [{ status: "fail", expected: "ok", actual: "bad" }] }] },
+    },
+    {
+      event: "page-done",
+      path: "Suite.Killed",
+      status: "killed",
+      counts: { right: 0, wrong: 1, ignored: 0, exceptions: 0 },
+      index: 1,
+      pages: 2,
+    },
+    { event: "page-started", path: "Suite.Survived" },
+    {
+      event: "table-done",
+      path: "Suite.Survived",
+      block: { name: "script", rows: [{ cells: [{ status: "pass", expected: "ok", actual: "ok" }] }] },
+    },
+    {
+      event: "page-done",
+      path: "Suite.Survived",
+      status: "survived",
+      counts: { right: 1, wrong: 0, ignored: 0, exceptions: 0 },
+      index: 2,
+      pages: 2,
+    },
+    { event: "run-done", summary: "1 right, 1 wrong, 0 ignored, 0 exceptions", status: "fail" },
+  ]);
+  const rows = suite.summaries.querySelector("table.suite-summary").querySelector("tbody").children;
+  assert.ok(classes(rows[0]).includes("killed"));
+  assert.ok(classes(rows[1]).includes("survived"));
+  assert.equal(suite.results.querySelector("td.fail").className, "fail");
+  assert.equal(suite.results.querySelector("td.pass").className, "pass");
+  assert.equal(suite.summary.className, "fail");
+  assert.equal(suite.document.getElementById("progressBar").className, "fail");
+
+  const killed = render([
+    { event: "run-started", pages: 1, root: "Killed" },
+    { event: "page-started", path: "Killed" },
+    {
+      event: "page-done",
+      path: "Killed",
+      status: "killed",
+      counts: { right: 0, wrong: 1, ignored: 0, exceptions: 0 },
+      index: 1,
+      pages: 1,
+    },
+    { event: "run-done", summary: "0 right, 1 wrong, 0 ignored, 0 exceptions", status: "pass" },
+  ]);
+  assert.equal(killed.summary.className, "killed");
+  assert.equal(killed.document.getElementById("progressBar").className, "killed");
+
+  const survived = render([
+    { event: "run-started", pages: 1, root: "Survived" },
+    { event: "page-started", path: "Survived" },
+    {
+      event: "page-done",
+      path: "Survived",
+      status: "survived",
+      counts: { right: 1, wrong: 0, ignored: 0, exceptions: 0 },
+      index: 1,
+      pages: 1,
+    },
+    { event: "run-done", summary: "1 right, 0 wrong, 0 ignored, 0 exceptions", status: "fail" },
+  ]);
+  assert.equal(survived.summary.className, "survived");
+  assert.equal(survived.document.getElementById("progressBar").className, "survived");
+});
+
 test("a finished run replaces the summary and shows the menu", () => {
   const view = render([
     { event: "page-started", path: "Suite.Page" },

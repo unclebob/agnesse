@@ -75,7 +75,7 @@ $(function () {
   var adjunctNames = [$adjunctNames];
   var adjunctType = '$adjunctType';
   function frontMatterFor(value) {
-    var literal = {Test: '"test"', Suite: '"suite"', Static: '"static"'}[value];
+    var literal = {Test: '"test"', Suite: '"suite"', Static: '"static"', Mutant: '"mutant"'}[value];
     if (literal) return literal;
     if (value === adjunctType) return '"' + adjunctType + '"';
     return 'null';
@@ -83,7 +83,7 @@ $(function () {
   $('input[type=radio][name=pageType]').on('change', function () {
     var literal = frontMatterFor(this.value);
     var area = document.getElementById('frontMatter');
-    var pattern = new RegExp('"type"\\s*:\\s*(?:"(?:' + adjunctType + '|test|suite|static)"|null)');
+    var pattern = new RegExp('"type"\\s*:\\s*(?:"(?:' + adjunctType + '|test|suite|static|mutant)"|null)');
     var next = area.value.replace(pattern, '"type": ' + literal);
     area.value = next === area.value
       ? '{\n  "type": ' + literal + ',\n  "tags": [],\n  "help": null,\n  "prune": false\n}'

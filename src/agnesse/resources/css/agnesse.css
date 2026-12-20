@@ -29,6 +29,8 @@ table { border-collapse: collapse; margin: 0.5rem 0; }
 td, th { border: 1px solid #ccc; padding: 0.25rem 0.5rem; vertical-align: top; }
 .pass { background: #cfc; }
 .fail { background: #fcc; }
+.killed { background: #dfd; }
+.survived { background: #fdd; }
 .error, .exception { background: #fc9; }
 .ignore { background: #ddd; }
 span.symbol { border-bottom: 1px dotted #666; cursor: help; }
@@ -116,6 +118,8 @@ details.agnesse-section > summary:focus { outline: 2px solid #36a; outline-offse
 #progressBar { height: 1.2rem; line-height: 1.2rem; margin: 0; padding: 0 0.4rem; white-space: nowrap; overflow: visible; box-sizing: border-box; }
 #progressBar.pass { background: #afa; }
 #progressBar.fail { background: #f88; }
+#progressBar.killed { background: #cfc; }
+#progressBar.survived { background: #faa; }
 #test-summary { padding: 0.25rem 1rem; line-height: 1.2; }
 .suite-heading { margin: 0.15rem 0; font-size: 1rem; line-height: 1.2; }
 #test-summaries .suite-summary { margin: 0.15rem 0 0.25rem; }
@@ -132,6 +136,8 @@ details.agnesse-section > summary:focus { outline: 2px solid #36a; outline-offse
 #test-summary.pass { background: #cfc; }
 #test-summary.fail { background: #fcc; }
 #test-summary.error { background: #fc9; }
+#test-summary.killed { background: #dfd; }
+#test-summary.survived { background: #fdd; }
 #test-stop { display: none; padding: 0 1rem; }
 body.test-running #test-stop { display: block; }
 .hide-passed { display: block; padding: 0 1rem 0.5rem; }

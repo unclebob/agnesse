@@ -11,6 +11,7 @@ import java.util.List;
 
 import static net.javacrumbs.jsonunit.JsonAssert.assertJsonEquals;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 public class RunDocumentTest {
@@ -127,5 +128,37 @@ public class RunDocumentTest {
     String xml = JunitXmlWriter.xml(document);
     assertTrue(xml, xml.contains("<failure message=\"script row 3 column 4 expected [bad] actual [ok]\">"));
     assertTrue(xml, xml.contains("<error message=\"table failure NoSuchFixture\">"));
+  }
+
+  @Test
+  public void aKilledMutantIsNotAFailedPageAndASurvivingMutantIs() {
+    JSONObject killedBlock = new JSONObject().put("name", "script").put("status", "fail")
+      .put("counts", new JSONObject().put("right", 0).put("wrong", 1).put("ignored", 0).put("exceptions", 0))
+      .put("rows", new JSONArray().put(new JSONObject().put("cells", new JSONArray().put(
+        new JSONObject().put("row", 2).put("column", 1).put("status", "fail")))));
+    JSONObject survivedBlock = new JSONObject().put("name", "script").put("status", "pass")
+      .put("counts", new JSONObject().put("right", 1).put("wrong", 0).put("ignored", 0).put("exceptions", 0))
+      .put("rows", new JSONArray().put(new JSONObject().put("cells", new JSONArray().put(
+        new JSONObject().put("row", 2).put("column", 1).put("status", "pass")))));
+    JSONObject document = RunDocument.reduce(List.of(
+      new JSONObject().put("event", "table-done").put("path", "Suite.Killed").put("block", killedBlock),
+      new JSONObject().put("event", "page-done").put("path", "Suite.Killed").put("type", "mutant")
+        .put("counts", RunDocument.countsJson(new TestSummary(0, 1, 0, 0)))
+        .put("durationMillis", 1).put("status", "killed"),
+      new JSONObject().put("event", "table-done").put("path", "Suite.Survived").put("block", survivedBlock),
+      new JSONObject().put("event", "page-done").put("path", "Suite.Survived").put("type", "mutant")
+        .put("counts", RunDocument.countsJson(new TestSummary(1, 0, 0, 0)))
+        .put("durationMillis", 1).put("status", "survived")
+    ), "1", "Suite", "start", 2);
+
+    JSONArray pages = document.getJSONObject("run").getJSONArray("pages");
+    assertEquals("killed", pages.getJSONObject(0).getString("status"));
+    assertEquals("survived", pages.getJSONObject(1).getString("status"));
+    assertEquals(List.of("Suite.Survived"), RunDocument.failedPages(document));
+    String xml = JunitXmlWriter.xml(document);
+    assertTrue(xml, xml.contains("failures=\"1\""));
+    assertTrue(xml, xml.contains("testcase name=\"Suite.Killed\""));
+    assertFalse(xml.contains("testcase name=\"Suite.Killed\" classname=\"Suite.Killed\" time=\"0.001\">"));
+    assertTrue(xml, xml.contains("Surviving mutant"));
   }
 }

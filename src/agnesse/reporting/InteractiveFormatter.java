@@ -98,8 +98,16 @@ public abstract class InteractiveFormatter extends BaseFormatter implements Test
     summaryContent += makeSummaryContent();
     HtmlTag script = JavascriptUtil.makeReplaceElementScript("test-summary", summaryContent);
     script.add("document.getElementById(\"test-summary\").className = \""
-      + (wasInterrupted ? ExecutionResult.ERROR : ExecutionResult.getExecutionResult(relativeName, getAssertionCounts())) + "\";");
+      + summaryResult() + "\";");
     return script.html();
+  }
+
+  protected ExecutionResult summaryResult() {
+    if (wasInterrupted) {
+      return ExecutionResult.ERROR;
+    }
+    return ExecutionResult.getExecutionResult(relativeName, getAssertionCounts(), false,
+      agnesse.wiki.PageType.isMutant(getPage()));
   }
 
   protected abstract String makeSummaryContent();

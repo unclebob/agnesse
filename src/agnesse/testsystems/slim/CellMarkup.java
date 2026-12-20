@@ -30,8 +30,8 @@ public final class CellMarkup {
     }
     String message = result.hasMessage() ? asHtml(result.getMessage()) : original;
     return switch (result.getExecutionResult()) {
-      case PASS -> formatPass(result, message);
-      case FAIL -> formatFail(result, original, message);
+      case PASS, KILLED -> formatPass(result, message);
+      case FAIL, SURVIVED -> formatFail(result, original, message);
       case IGNORE -> formatIgnore(result, original, message);
       case EMPTY -> formatError(original, message);
       case ERROR -> formatError(original, message);

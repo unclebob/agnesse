@@ -83,9 +83,11 @@ public class TestSummary {
     if (executionResult != null) {
      switch (executionResult) {
        case PASS:
+       case KILLED:
          right++;
          break;
        case FAIL:
+       case SURVIVED:
          wrong++;
          break;
        case IGNORE:

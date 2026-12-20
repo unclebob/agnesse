@@ -150,6 +150,17 @@ public class JUnitRunNotifierResultsListenerTest {
   }
 
   @Test
+  public void aKilledMutantFinishesAndASurvivingMutantFails() {
+    listener.announceNumberTestsToRun(1);
+    listener.testComplete(mutantWikiTestPage(), summary("W"));
+    verify(notifier).fireTestFinished(description);
+
+    listener.testComplete(mutantWikiTestPage(), summary("R"));
+    verify(notifier).fireTestFailure(arguments.capture());
+    assertThat(arguments.getValue().getMessage(), is("Surviving mutant: WikiPage"));
+  }
+
+  @Test
   public void shouldProvideFirstFailure() {
     TestResult testResult = SlimTestResult.fail("Actual", "Expected");
 
@@ -262,6 +273,22 @@ public class JUnitRunNotifierResultsListenerTest {
     when(test.getParent()).thenReturn(root);
     when(test.getName()).thenReturn("WikiPage");
     when(test.getData()).thenReturn(new PageData("content", new WikiPageProperty()));
+    when(test.getPageCrawler()).thenCallRealMethod();
+    when(test.getFullPath()).thenCallRealMethod();
+    return new WikiTestPage(test);
+  }
+
+  static WikiTestPage mutantWikiTestPage() {
+    WikiPage root = mock(WikiPage.class);
+    when(root.isRoot()).thenReturn(true);
+
+    WikiPage test = mock(WikiPage.class);
+    when(test.isRoot()).thenReturn(false);
+    when(test.getParent()).thenReturn(root);
+    when(test.getName()).thenReturn("WikiPage");
+    PageData data = new PageData("content", new WikiPageProperty());
+    data.setAttribute("Mutant");
+    when(test.getData()).thenReturn(data);
     when(test.getPageCrawler()).thenCallRealMethod();
     when(test.getFullPath()).thenCallRealMethod();
     return new WikiTestPage(test);

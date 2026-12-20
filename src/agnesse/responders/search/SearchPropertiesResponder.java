@@ -13,7 +13,7 @@ import java.util.Set;
 
 public class SearchPropertiesResponder extends ResultResponder {
   public SearchPropertiesResponder() {
-    super("page", Set.of("test", "suite", "static"), "searchProperties", "executeSearchProperties",
+    super("page", Set.of("test", "suite", "static", "mutant"), "searchProperties", "executeSearchProperties",
       "type", "tags", "help", "prune", "searchScope");
   }
 

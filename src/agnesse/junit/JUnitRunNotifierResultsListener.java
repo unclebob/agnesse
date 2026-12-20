@@ -60,14 +60,17 @@ public class JUnitRunNotifierResultsListener
     increaseCompletedTests();
     Description description = descriptionFor(test);
 
-    ExecutionResult pageResult = getExecutionResult(test.getName(), testSummary);
-    if (firstFailure != null) {
+    ExecutionResult pageResult = getExecutionResult(test.getName(), testSummary, false,
+      agnesse.testrunner.WikiTestPageUtil.isMutant(test));
+    if (firstFailure != null && pageResult != ExecutionResult.KILLED) {
       notifier.fireTestFailure(new Failure(description, firstFailure));
     } else if (pageResult == ExecutionResult.EMPTY) {
       notifier.fireTestFailure(new Failure(description, new AssertionError("Page executed no assertions: " + test.getFullPath())));
-    } else if (testSummary.getExceptions() > 0) {
+    } else if (pageResult == ExecutionResult.SURVIVED) {
+      notifier.fireTestFailure(new Failure(description, new AssertionError("Surviving mutant: " + test.getFullPath())));
+    } else if (pageResult == ExecutionResult.ERROR || testSummary.getExceptions() > 0 && pageResult != ExecutionResult.KILLED) {
       notifier.fireTestFailure(new Failure(description, new Exception("Exception occurred on page " + test.getFullPath())));
-    } else if (testSummary.getWrong() > 0) {
+    } else if (pageResult == ExecutionResult.FAIL || testSummary.getWrong() > 0 && pageResult != ExecutionResult.KILLED) {
       notifier.fireTestFailure(new Failure(description, new AssertionError("Test failures occurred on page " + test.getFullPath())));
     } else if (pageResult == ExecutionResult.IGNORE) {
       notifier.fireTestIgnored(description);

@@ -613,10 +613,25 @@ const wireDisclosures = function (scope) {
     return document.getElementById("test-results");
   }
 
+  function pageFailed(status) {
+    return status === "fail" || status === "error" || status === "empty" || status === "survived";
+  }
+
+  function suiteStatus(status) {
+    if (status === "killed") return "pass";
+    if (status === "survived" || status === "empty") return "fail";
+    return status || "pass";
+  }
+
   function worse(status) {
-    if (status === "error" || worst === "error") return "error";
-    if (status === "fail" || worst === "fail") return "fail";
-    return worst || "pass";
+    var incoming = pagesTotal === 1 ? (status || "pass") : suiteStatus(status);
+    var current = worst || "pass";
+    if (incoming === "error" || current === "error") return "error";
+    if (incoming === "fail" || incoming === "survived" || current === "fail" || current === "survived") {
+      return pagesTotal === 1 && (incoming === "survived" || current === "survived") ? "survived" : "fail";
+    }
+    if (pagesTotal === 1 && (incoming === "killed" || current === "killed")) return "killed";
+    return "pass";
   }
 
   function summaryText() {
@@ -658,14 +673,18 @@ const wireDisclosures = function (scope) {
     var total = pagesTotal > 0 ? pagesTotal : 0;
     var percent = total === 0 ? 0 : (100 * pagesFinished / total);
     bar.style.width = percent + "%";
-    bar.className = barFailed ? "fail" : "pass";
+    if (pagesTotal === 1 && (worst === "killed" || worst === "survived")) {
+      bar.className = worst;
+    } else {
+      bar.className = barFailed ? "fail" : "pass";
+    }
     bar.textContent = "Running tests ... (" + pagesFinished + "/" + (total || 0) + ")";
   }
 
   function notePageFinished(event) {
     pagesFinished = event.index || pagesFinished + 1;
     if (event.pages) pagesTotal = event.pages;
-    if (event.status === "fail" || event.status === "error") barFailed = true;
+    if (pageFailed(event.status)) barFailed = true;
     paintProgress();
   }
 
@@ -704,15 +723,19 @@ const wireDisclosures = function (scope) {
       else if (root()) root().appendChild(note);
     } else if (event.event === "page-done") {
       closeSection();
-      notePageFinished(event);
       updateSummary(event);
+      notePageFinished(event);
     } else if (event.event === "run-done") {
       closeSection();
       if (event.summary) {
         var done = document.getElementById("test-summary");
         if (done) {
           done.textContent = event.summary;
-          if (event.status) done.className = event.status;
+          if (pagesTotal === 1 && (worst === "killed" || worst === "survived")) {
+            done.className = worst;
+          } else if (event.status) {
+            done.className = event.status;
+          }
         }
       }
       document.body.classList.remove("test-running");

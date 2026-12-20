@@ -24,10 +24,10 @@ public final class JunitXmlWriter {
       JSONObject page = pages.getJSONObject(i);
       String status = page.getString("status");
       JSONObject counts = page.getJSONObject("counts");
-      if ("fail".equals(status) || "empty".equals(status) || counts.getInt("wrong") > 0) {
+      if ("fail".equals(status) || "empty".equals(status) || "survived".equals(status)) {
         failures++;
       }
-      if ("error".equals(status) || counts.getInt("tableFailures") > 0) {
+      if ("error".equals(status) || counts.getInt("tableFailures") > 0 && !"killed".equals(status) && !"survived".equals(status)) {
         errors++;
       }
       cases.append(testCase(page));
@@ -60,7 +60,7 @@ public final class JunitXmlWriter {
     if (assertions.isEmpty() && tables.isEmpty()) {
       return open + "/>\n";
     }
-    boolean assertionFailure = "fail".equals(status) || "empty".equals(status) || page.getJSONObject("counts").getInt("wrong") > 0;
+    boolean assertionFailure = "fail".equals(status) || "empty".equals(status) || "survived".equals(status);
     StringBuilder body = new StringBuilder(open).append(">\n");
     if (!assertions.isEmpty()) {
       body.append(element(assertionFailure ? "failure" : "error", assertions));

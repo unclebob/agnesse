@@ -76,7 +76,7 @@ public final class RunDocument {
     page.put("durationMillis", event.getLong("durationMillis"));
     JSONObject counts = PageCounts.counts(page.getJSONArray("blocks"));
     page.put("counts", counts);
-    page.put("status", PageCounts.status(page.getString("path"), counts));
+    page.put("status", PageCounts.status(page.getString("path"), counts, "mutant".equals(event.optString("type"))));
   }
 
   public static JSONObject countsJson(TestSummary summary) {
@@ -93,7 +93,7 @@ public final class RunDocument {
   }
 
   public static boolean failed(String status) {
-    return "fail".equals(status) || "error".equals(status) || "empty".equals(status);
+    return "fail".equals(status) || "error".equals(status) || "empty".equals(status) || "survived".equals(status);
   }
 
   public static List<String> failedPages(JSONObject document) {

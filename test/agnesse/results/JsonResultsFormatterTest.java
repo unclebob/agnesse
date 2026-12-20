@@ -100,6 +100,27 @@ public class JsonResultsFormatterTest {
   }
 
   @Test
+  public void aKilledMutantPassesAndASurvivingMutantFails() throws Exception {
+    JsonResultsFormatter formatter = new JsonResultsFormatter(new StringBuilder(), false, null);
+    formatter.announceNumberTestsToRun(2);
+    completeMutant(formatter, "Killed", failTable());
+    completeMutant(formatter, "Survived", passTable());
+    formatter.finish();
+
+    JSONObject run = formatter.document().getJSONObject("run");
+    JSONObject killed = run.getJSONArray("pages").getJSONObject(0);
+    JSONObject survived = run.getJSONArray("pages").getJSONObject(1);
+    assertEquals("killed", killed.getString("status"));
+    assertEquals("fail", killed.getJSONArray("blocks").getJSONObject(0).getJSONArray("rows")
+      .getJSONObject(0).getJSONArray("cells").getJSONObject(0).getString("status"));
+    assertEquals("survived", survived.getString("status"));
+    assertEquals("pass", survived.getJSONArray("blocks").getJSONObject(0).getJSONArray("rows")
+      .getJSONObject(0).getJSONArray("cells").getJSONObject(0).getString("status"));
+    assertEquals(1, formatter.getErrorCount());
+    assertEquals(List.of("Survived"), RunDocument.failedPages(formatter.document()));
+  }
+
+  @Test
   public void streamedEventsReduceToTheSameDocument() throws Exception {
     StringBuilder out = new StringBuilder();
     JsonResultsFormatter formatter = new JsonResultsFormatter(out, true, null);
@@ -327,6 +348,13 @@ public class JsonResultsFormatterTest {
     formatter.testComplete(page, new TestSummary(0, 0, 0, 0));
   }
 
+  private static void completeMutant(JsonResultsFormatter formatter, String name, agnesse.testsystems.slim.MarkdownTable table) {
+    TestPage page = mutant(name);
+    formatter.testStarted(page);
+    formatter.tableFinished(page, table);
+    formatter.testComplete(page, new TestSummary(0, 0, 0, 0));
+  }
+
   private static agnesse.testsystems.slim.MarkdownTable scenarioCalls() {
     agnesse.testsystems.slim.MarkdownTable parent = agnesse.testsystems.slim.MarkdownTable.parse("| script |\n| passes |\n| fails |\n");
     parent.appendChildTable(1, judged("ok", "ok", true));
@@ -396,6 +424,15 @@ public class JsonResultsFormatterTest {
   private static TestPage page(String name) {
     agnesse.wiki.WikiPage root = new WikiPageDummy("Root", "", null);
     return new WikiTestPage(new WikiPageDummy(name, "", root));
+  }
+
+  private static TestPage mutant(String name) {
+    agnesse.wiki.WikiPage root = new WikiPageDummy("Root", "", null);
+    WikiPageDummy page = new WikiPageDummy(name, "", root);
+    agnesse.wiki.PageData data = page.getData();
+    data.setAttribute("Mutant");
+    page.commit(data);
+    return new WikiTestPage(page);
   }
 
   private static ExecutionLogListener.ExecutionContext context(String system, String command) {
