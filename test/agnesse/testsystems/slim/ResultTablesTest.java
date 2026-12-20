@@ -29,4 +29,13 @@ public class ResultTablesTest {
 
     assertTrue(ResultTables.emit(table));
   }
+
+  @Test
+  public void anEmptyLibraryTableIsKept() {
+    MarkdownTable table = MarkdownTable.parse("|\n");
+    table.setOrigin("ScenarioLibrary");
+
+    assertTrue(ResultTables.emit(table));
+    assertTrue(ResultTables.emit(null));
+  }
 }
