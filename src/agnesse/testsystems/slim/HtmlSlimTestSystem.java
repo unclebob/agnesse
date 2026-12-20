@@ -55,16 +55,12 @@ public class HtmlSlimTestSystem extends SlimTestSystem {
 
         try {
           processTable(theTable, isSuiteTearDownPage);
-          if (theTable.getTable() instanceof MarkdownTable markdown) {
-            publishTree(pageToTest, markdown);
-          }
+          publishIfNeeded(pageToTest, theTable);
         } catch (SyntaxError e) {
           String tableName = theTable.getTable().getCellContents(0, 0);
           theTable.getTable().updateContent(0, 0, SlimTestResult.error(tableName + ": Bad table! " + e.getMessage()));
           getTestContext().incrementErroredTestsCount();
-          if (theTable.getTable() instanceof MarkdownTable markdown) {
-            publishTree(pageToTest, markdown);
-          }
+          publishIfNeeded(pageToTest, theTable);
         }
 
         String html = createHtmlResults(startWithTable, nextTable);
@@ -73,8 +69,10 @@ public class HtmlSlimTestSystem extends SlimTestSystem {
     }
   }
 
-  private void publishTree(TestPage page, MarkdownTable table) {
-    publishTable(page, table);
+  private void publishIfNeeded(TestPage page, SlimTable table) {
+    if (table.getTable() instanceof MarkdownTable markdown && ResultTables.emit(markdown)) {
+      publishTable(page, markdown);
+    }
   }
 
   private String createHtmlResults(SlimTable startWithTable, SlimTable stopBeforeTable) {
@@ -93,7 +91,7 @@ public class HtmlSlimTestSystem extends SlimTestSystem {
       if (stopBeforeTable != null && table == stopBeforeTable.getTable()) {
         break;
       }
-      if (started) {
+      if (started && ResultTables.emit(table)) {
         section.add(html, testPage, table);
       }
     }
