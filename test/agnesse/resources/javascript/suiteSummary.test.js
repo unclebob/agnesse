@@ -367,7 +367,7 @@ test("a page outside the suite keeps its path, and the suite page names itself",
   assert.deepEqual(texts(countCells(loose[2])), ["0", "0", "0", "0"]);
 });
 
-test("hide passed still hides passed result rows and leaves the summary list in place", () => {
+test("hide passed still hides passed result rows and hides passed summary rows", () => {
   const view = render([
     { event: "run-started", pages: 2, root: "SuitePage" },
     {
@@ -396,7 +396,7 @@ test("hide passed still hides passed result rows and leaves the summary list in 
   view.hide.checked = true;
   view.hide.dispatchEvent("change");
   assertResultRows(rows, true);
-  assert.ok(!classes(summaryRows()[0]).includes("hidden"));
+  assert.ok(classes(summaryRows()[0]).includes("hidden"));
   assert.ok(!classes(summaryRows()[1]).includes("hidden"));
 
   view.apply({
@@ -416,7 +416,7 @@ test("hide passed still hides passed result rows and leaves the summary list in 
     pages: 4,
   });
   assert.equal(summaryRows().length, 4);
-  assert.ok(!classes(summaryRows()[2]).includes("hidden"));
+  assert.ok(classes(summaryRows()[2]).includes("hidden"));
   assert.ok(!classes(summaryRows()[3]).includes("hidden"));
   assert.equal(summaryRows()[2].querySelector("a").textContent, "Later");
   assert.equal(summaryRows()[3].querySelector("a").textContent, "LaterFail");
@@ -425,6 +425,53 @@ test("hide passed still hides passed result rows and leaves the summary list in 
   view.hide.dispatchEvent("change");
   assert.ok(!rows.some((row) => classes(row).includes("hidden")));
   assert.ok(![...summaryRows()].some((row) => classes(row).includes("hidden")));
+});
+
+test("hide passed hides pass and killed pages and keeps fail survived error and empty", () => {
+  const pages = [
+    ["SuitePage.Passing", "pass", { right: 1, wrong: 0, ignored: 0, exceptions: 0 }],
+    ["SuitePage.Killed", "killed", { right: 0, wrong: 1, ignored: 0, exceptions: 0 }],
+    ["SuitePage.Failing", "fail", { right: 0, wrong: 1, ignored: 0, exceptions: 0 }],
+    ["SuitePage.Survived", "survived", { right: 1, wrong: 0, ignored: 0, exceptions: 0 }],
+    ["SuitePage.Boom", "error", { right: 0, wrong: 0, ignored: 0, exceptions: 1 }],
+    ["SuitePage.Blank", "empty", { right: 0, wrong: 0, ignored: 0, exceptions: 0 }],
+  ];
+  const events = [{ event: "run-started", pages: pages.length, root: "SuitePage" }];
+  pages.forEach(([path, status, counts], index) => {
+    events.push({ event: "page-started", path });
+    events.push({
+      event: "table-done",
+      path,
+      block: { name: "script", rows: [{ cells: [{ status: status === "pass" || status === "survived" ? "pass" : "fail", expected: "ok", actual: "ok" }] }] },
+    });
+    events.push({
+      event: "page-done",
+      path,
+      status,
+      counts,
+      index: index + 1,
+      pages: pages.length,
+    });
+  });
+  const view = render(events);
+  const summaryRows = () => [...view.summaries.querySelector("tbody").children];
+  const sections = () => [...view.results.querySelectorAll("section.page-result")];
+
+  view.hide.checked = true;
+  view.hide.dispatchEvent("change");
+
+  const hidden = new Set(["pass", "killed"]);
+  summaryRows().forEach((row, index) => {
+    assert.equal(classes(row).includes("hidden"), hidden.has(pages[index][1]), pages[index][1]);
+  });
+  sections().forEach((section, index) => {
+    assert.equal(classes(section).includes("hidden"), hidden.has(pages[index][1]), pages[index][1]);
+  });
+
+  view.hide.checked = false;
+  view.hide.dispatchEvent("change");
+  summaryRows().forEach((row) => assert.ok(!classes(row).includes("hidden")));
+  sections().forEach((section) => assert.ok(!classes(section).includes("hidden")));
 });
 
 test("the progress line shows no pages done when the run starts", () => {

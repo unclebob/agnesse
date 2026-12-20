@@ -723,8 +723,10 @@ const wireDisclosures = function (scope) {
       else if (root()) root().appendChild(note);
     } else if (event.event === "page-done") {
       closeSection();
+      if (pageRoot) pageRoot.classList.add(event.status || "pass");
       updateSummary(event);
       notePageFinished(event);
+      applyHidePassed();
     } else if (event.event === "run-done") {
       closeSection();
       if (event.summary) {
@@ -791,6 +793,26 @@ const wireDisclosures = function (scope) {
     return true;
   }
 
+  function pagePassed(status) {
+    return status === "pass" || status === "killed";
+  }
+
+  function applyHidePassed() {
+    var hide = document.getElementById("hidePassedTests");
+    var checked = !!(hide && hide.checked);
+    document.querySelectorAll("#test-results tr").forEach(function (row) {
+      var passed = row.querySelector("td.pass") && rowPassed(row);
+      row.classList.toggle("hidden", checked && passed);
+    });
+    document.querySelectorAll("#test-summaries tbody tr").forEach(function (row) {
+      row.classList.toggle("hidden", checked && (row.classList.contains("pass") || row.classList.contains("killed")));
+    });
+    document.querySelectorAll("#test-results section.page-result").forEach(function (section) {
+      var status = section.classList.contains("killed") ? "killed" : section.classList.contains("pass") ? "pass" : "";
+      section.classList.toggle("hidden", checked && pagePassed(status));
+    });
+  }
+
   window.onbeforeunload = function () {
     if (document.body.classList.contains("test-running")) {
       return "There is a test or suite currently running.\nAre you sure you want to navigate away from this page?";
@@ -813,12 +835,7 @@ const wireDisclosures = function (scope) {
     }
     var hide = document.getElementById("hidePassedTests");
     if (hide) {
-      hide.addEventListener("change", function () {
-        document.querySelectorAll("#test-results tr").forEach(function (row) {
-          var passed = row.querySelector("td.pass") && rowPassed(row);
-          row.classList.toggle("hidden", hide.checked && passed);
-        });
-      });
+      hide.addEventListener("change", applyHidePassed);
     }
   });
 
