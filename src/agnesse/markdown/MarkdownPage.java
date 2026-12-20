@@ -24,10 +24,6 @@ import agnesse.wiki.fs.SubWikiPageFactory;
 import agnesse.wiki.fs.WikiFiles;
 import agnesse.wiki.VariableSource;
 
-import org.commonmark.node.FencedCodeBlock;
-import org.commonmark.node.Node;
-import org.commonmark.parser.Parser;
-
 import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.IOException;
@@ -60,6 +56,9 @@ public class MarkdownPage extends BaseWikiPage implements FileBasedWikiPage {
   private final VariableSource variableSource;
   private final WikiPageFactory pages;
   private PageData pageData;
+  private long loadedModified = Long.MIN_VALUE;
+  private Map<String, String> cachedDefined;
+  private String cachedDefinedStamp;
   private String renderingName;
 
   public MarkdownPage(File path, String name, WikiPage parent, FileSystem fileSystem, WikiFiles versions,
@@ -128,8 +127,12 @@ public class MarkdownPage extends BaseWikiPage implements FileBasedWikiPage {
 
   @Override
   public PageData getData() {
-    if (pageData == null) {
+    long modified = fileSystem.exists(path) ? fileSystem.lastModified(path) : Long.MIN_VALUE;
+    if (pageData == null || modified != loadedModified) {
       pageData = load();
+      loadedModified = modified;
+      cachedDefined = null;
+      cachedDefinedStamp = null;
     }
     return new PageData(pageData);
   }
@@ -310,6 +313,9 @@ public class MarkdownPage extends BaseWikiPage implements FileBasedWikiPage {
   @Override
   public VersionInfo commit(PageData data) {
     pageData = null;
+    loadedModified = Long.MIN_VALUE;
+    cachedDefined = null;
+    cachedDefinedStamp = null;
     try {
       return versions.makeVersion(new MarkdownFile(data));
     } catch (IOException e) {
@@ -344,9 +350,33 @@ public class MarkdownPage extends BaseWikiPage implements FileBasedWikiPage {
   }
 
   public Map<String, String> definedVariables() {
+    String stamp = definedStamp(this, new HashSet<>());
+    if (cachedDefined != null && stamp.equals(cachedDefinedStamp)) {
+      return new LinkedHashMap<>(cachedDefined);
+    }
     Map<String, String> values = new LinkedHashMap<>();
     collectDefined(this, values, new HashSet<>());
-    return values;
+    cachedDefined = values;
+    cachedDefinedStamp = stamp;
+    return new LinkedHashMap<>(values);
+  }
+
+  private static String definedStamp(WikiPage page, Set<WikiPage> seen) {
+    if (!(page instanceof MarkdownPage markdown) || !seen.add(page)) {
+      return "";
+    }
+    StringBuilder stamp = new StringBuilder(markdown.getData().getContent()).append('\0');
+    for (String name : markdown.parsed().includes()) {
+      WikiPagePath path = PathParser.parse(name.trim());
+      if (path == null) {
+        continue;
+      }
+      WikiPage included = page.getPageCrawler().getSiblingPage(path);
+      if (included != null) {
+        stamp.append(definedStamp(included, seen));
+      }
+    }
+    return stamp.toString();
   }
 
   private static void collectDefined(WikiPage page, Map<String, String> values, Set<WikiPage> seen) {
@@ -354,7 +384,7 @@ public class MarkdownPage extends BaseWikiPage implements FileBasedWikiPage {
       return;
     }
     markdown.defines().forEach(values::putIfAbsent);
-    for (String name : markdown.includes()) {
+    for (String name : markdown.parsed().includes()) {
       WikiPagePath path = PathParser.parse(name.trim());
       if (path == null) {
         continue;
@@ -366,51 +396,12 @@ public class MarkdownPage extends BaseWikiPage implements FileBasedWikiPage {
     }
   }
 
-  private List<String> includes() {
-    List<String> names = new ArrayList<>();
-    String content = getData().getContent();
-    collectIncludes(Parser.builder().build().parse(content), names);
-    for (String line : content.split("\n")) {
-      String trimmed = line.trim();
-      if (trimmed.startsWith("!include ")) {
-        names.add(trimmed.substring("!include ".length()).trim());
-      }
-    }
-    return names;
-  }
-
-  private void collectIncludes(Node node, List<String> names) {
-    if (node instanceof FencedCodeBlock) {
-      FencedCodeBlock code = (FencedCodeBlock) node;
-      if ("agnesse".equals(code.getInfo())) {
-        rememberInclude(names, code.getLiteral());
-      }
-    }
-    Node child = node.getFirstChild();
-    while (child != null) {
-      collectIncludes(child, names);
-      child = child.getNext();
-    }
-  }
-
-  private void rememberInclude(List<String> names, String literal) {
-    try {
-      AgNesseBlock block = AgNesseBlock.parse(literal);
-      if ("include".equals(block.command())) {
-        names.add(block.argument().trim().split("[ \\n]", 2)[0].trim());
-      }
-    } catch (IllegalArgumentException ignored) {
-      // An unknown block is not an include.
-    }
+  private MarkdownDefinitions.Parsed parsed() {
+    return MarkdownDefinitions.of(getData().getContent());
   }
 
   private Map<String, String> defines() {
-    Map<String, String> values = new LinkedHashMap<>();
-    String content = getData().getContent();
-    collectDefines(Parser.builder().build().parse(content), values);
-    for (String line : content.split("\n")) {
-      rememberBangDefine(values, line.trim());
-    }
+    Map<String, String> values = new LinkedHashMap<>(parsed().defines());
     expandDefines(values);
     return values;
   }
@@ -436,53 +427,6 @@ public class MarkdownPage extends BaseWikiPage implements FileBasedWikiPage {
     }
     matcher.appendTail(expanded);
     return expanded.toString();
-  }
-
-  private static void rememberBangDefine(Map<String, String> values, String line) {
-    if (!line.startsWith("!define ")) {
-      return;
-    }
-    String[] parts = line.substring("!define ".length()).trim().split(" ", 2);
-    String value = parts.length < 2 ? "" : unwrapDefined(parts[1].trim());
-    values.putIfAbsent(parts[0], value);
-  }
-
-  private static String unwrapDefined(String value) {
-    if (wrapped(value, '{', '}') || wrapped(value, '(', ')')) {
-      return value.substring(1, value.length() - 1);
-    }
-    return value;
-  }
-
-  private static boolean wrapped(String value, char open, char close) {
-    return value.length() >= 2 && value.charAt(0) == open && value.charAt(value.length() - 1) == close;
-  }
-
-  private void collectDefines(Node node, Map<String, String> values) {
-    if (node instanceof FencedCodeBlock) {
-      FencedCodeBlock code = (FencedCodeBlock) node;
-      if ("agnesse".equals(code.getInfo())) {
-        rememberDefine(values, code.getLiteral());
-      }
-    }
-    Node child = node.getFirstChild();
-    while (child != null) {
-      collectDefines(child, values);
-      child = child.getNext();
-    }
-  }
-
-  private void rememberDefine(Map<String, String> values, String literal) {
-    try {
-      AgNesseBlock block = AgNesseBlock.parse(literal);
-      if (!"define".equals(block.command())) {
-        return;
-      }
-      String[] parts = block.argument().trim().split("[ \\n]", 2);
-      values.put(parts[0].trim(), parts.length < 2 ? "" : parts[1].trim());
-    } catch (IllegalArgumentException ignored) {
-      // An unknown block does not define a variable.
-    }
   }
 
   private PageData load() {
