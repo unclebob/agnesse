@@ -1,0 +1,56 @@
+{
+  "type": "test",
+  "tags": [],
+  "help": null,
+  "prune": false
+}
+Individual cells keep pass and fail. The test page and the suite row use killed and survived.
+
+| script | page builder |
+| --- | --- |
+| line | \| script \| echo fixture \| |
+| line | \| check \| echo \| hello \| goodbye \| |
+| attributes | Mutant=true |
+| markdown page | ColorKilled |
+
+| script | page builder |
+| --- | --- |
+| line | \| script \| echo fixture \| |
+| line | \| check \| echo \| hello \| hello \| |
+| attributes | Mutant=true |
+| markdown page | ColorSurvived |
+
+| script | page builder |
+| --- | --- |
+| line | \| script \| echo fixture \| |
+| line | \| check \| echo \| hello \| goodbye \| |
+| attributes | Mutant=true |
+| markdown page | ColorSuite.Killed |
+
+| script | page builder |
+| --- | --- |
+| line | \| script \| echo fixture \| |
+| line | \| check \| echo \| hello \| hello \| |
+| attributes | Mutant=true |
+| markdown page | ColorSuite.Survived |
+
+| script | page driver |
+| --- | --- |
+| given page | ColorSuite | with content | mutants |
+| make | ColorSuite | a suite page |
+| check | request page | files/agnesse/css/agnesse.css | 200 |
+| ensure | content contains | .killed { background: #dfd; } |
+| ensure | content contains | .survived { background: #fdd; } |
+| ensure | content contains | .pass { background: #cfc; } |
+| ensure | content contains | .fail { background: #fcc; } |
+| check | request page | ColorKilled?test | 200 |
+| ensure | content contains | "status":"killed" |
+| ensure | content contains | "status":"fail" |
+| check | request page | ColorSurvived?test | 200 |
+| ensure | content contains | "status":"survived" |
+| ensure | content contains | "status":"pass" |
+| check | request page | ColorSuite?suite | 200 |
+| ensure | content contains | "status":"killed" |
+| ensure | content contains | "status":"survived" |
+| check | request page | ColorKilled | 200 |
+| ensure | content contains | ColorKilled?test |

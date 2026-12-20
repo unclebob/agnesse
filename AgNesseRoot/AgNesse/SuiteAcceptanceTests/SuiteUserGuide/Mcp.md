@@ -21,7 +21,7 @@ Claude, Cursor, and Grok take the same `mcpServers` block:
 }
 ```
 
-`run` takes a wiki path. Omit `suite` and a suite page runs its children, a test page runs alone. `tags` and `excludeTags` are the command line's `suiteFilter` and `excludeSuiteFilter`. `rerunFailures` is a file of failed pages. A test-adjunct page is listed and does not run on its own.
+`run` takes a wiki path. Omit `suite` and a suite page runs its children, a test or mutant page runs alone. `tags` and `excludeTags` are the command line's `suiteFilter` and `excludeSuiteFilter`. `rerunFailures` is a file of failed pages. A test-adjunct page is listed and does not run on its own.
 
 | script | mcp session |
 | --- | --- |

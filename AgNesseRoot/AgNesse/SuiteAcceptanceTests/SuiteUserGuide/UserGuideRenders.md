@@ -24,4 +24,5 @@ The user guide includes the example pages. Rendering [UserGuide](.AgNesse.UserGu
 | ensure | bundled html contains; | AgNesse.UserGuide | does not open a port |
 | ensure | bundled html contains; | AgNesse.UserGuide | Removed parameters include |
 | ensure | bundled html contains; | AgNesse.UserGuide | refactorReferences=on |
+| ensure | bundled html contains; | AgNesse.UserGuide | mutation testing |
 | reject | bundled html contains; | AgNesse.UserGuide | include SuiteAcceptanceTests.SuiteUserGuide.FrontMatter |

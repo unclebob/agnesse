@@ -25,4 +25,5 @@ Each page in this suite is an example, and the suite runs it. The same pages are
 | [Mcp](>Mcp) | `-mcp` serves list_pages, run, and get_results on standard input and output |
 | [JsonErrors](>JsonErrors) | Missing pages, unknown parameters, and refused moves are JSON |
 | [RenameSource](>RenameSource) | A rename rewrites a reference and leaves a `path` block alone |
+| [Mutant](>Mutant) | A mutant page is killed when an assertion fails and survives when every assertion passes |
 | [UserGuideRenders](>UserGuideRenders) | The shipped guide includes these pages |
