@@ -177,6 +177,44 @@ public class SuiteContentsFinderTest {
   }
 
   @Test
+  public void aSuiteRunSkipsMutantPagesAndAMutantsRunKeepsThem() {
+    WikiPage mutant = addMutantPage(suite, "KilledCase", "killed");
+    WikiPage childMutant = addMutantPage(testPage, "NestedMutant", "nested");
+
+    List<WikiPage> suitePages = new SuiteContentsFinder(suite, null, root).getAllPagesToRunForThisSuite();
+    assertTrue(suitePages.contains(testPage));
+    assertFalse(suitePages.contains(mutant));
+    assertFalse(suitePages.contains(childMutant));
+
+    SuiteFilter withMutants = SuiteFilter.MATCH_ALL.includingMutants();
+    List<WikiPage> mutantPages = new SuiteContentsFinder(suite, withMutants, root).getAllPagesToRunForThisSuite();
+    assertTrue(mutantPages.contains(testPage));
+    assertTrue(mutantPages.contains(mutant));
+    assertTrue(mutantPages.contains(childMutant));
+  }
+
+  @Test
+  public void aMutantsRunOnATestPageKeepsTheParentAndItsMutantChildren() {
+    WikiPage mutant = addMutantPage(testPage, "KilledCase", "killed");
+    WikiPage nestedTest = addTestPage(testPage, "NestedTest", "nested");
+
+    List<WikiPage> suitePages = new SuiteContentsFinder(testPage, null, root).getAllPagesToRunForThisSuite();
+    assertEquals(List.of(testPage, nestedTest), suitePages);
+
+    List<WikiPage> mutantPages = new SuiteContentsFinder(
+      testPage, SuiteFilter.MATCH_ALL.includingMutants(), root).getAllPagesToRunForThisSuite();
+    assertEquals(List.of(testPage, mutant, nestedTest), mutantPages);
+  }
+
+  private WikiPage addMutantPage(WikiPage page, String name, String content) {
+    WikiPage mutant = WikiPageUtil.addPage(page, PathParser.parse(name), content);
+    PageData data = mutant.getData();
+    data.setAttribute("Mutant");
+    mutant.commit(data);
+    return mutant;
+  }
+
+  @Test
   public void shouldAddPrunedPageToTest() {
     PageData data = suite.getData();
     data.setAttribute(WikiPageProperty.PRUNE);

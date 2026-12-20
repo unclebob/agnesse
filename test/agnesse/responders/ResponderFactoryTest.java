@@ -101,6 +101,11 @@ public class ResponderFactoryTest {
   }
 
   @Test
+  public void testMutantsResponder() throws Exception {
+    assertResponderTypeMatchesInput("mutants", agnesse.responders.run.MutantsResponder.class);
+  }
+
+  @Test
   public void testFileResponder() throws Exception {
     try {
       new File("testDir").mkdir();

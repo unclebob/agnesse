@@ -21,14 +21,20 @@ public class SuiteFilter {
   private final SuiteTagMatcher notMatchTags;
   private final SuiteTagMatcher matchTags;
   private final String startWithTest;
+  private final boolean includeMutants;
 
   public static final SuiteFilter NO_MATCHING = new SuiteFilter(null, null, null, null) {
     @Override public boolean isMatchingTest(WikiPage testPage) { return false; }
+    @Override public SuiteFilter includingMutants() { return this; }
   };
 
   public static final SuiteFilter MATCH_ALL = new SuiteFilter(null, null, null, null);
 
   public SuiteFilter(String orTags, String mustNotMatchTags, String andTags, String startWithTest) {
+    this(orTags, mustNotMatchTags, andTags, startWithTest, false);
+  }
+
+  private SuiteFilter(String orTags, String mustNotMatchTags, String andTags, String startWithTest, boolean includeMutants) {
     this.startWithTest = (!"".equals(startWithTest)) ? startWithTest : null;
     if(andTags != null) {
       matchTags = new SuiteTagMatcher(andTags, true, true);
@@ -36,20 +42,40 @@ public class SuiteFilter {
       matchTags = new SuiteTagMatcher(orTags, true, false);
     }
     notMatchTags = new SuiteTagMatcher(mustNotMatchTags, false, false);
+    this.includeMutants = includeMutants;
+  }
+
+  private SuiteFilter(SuiteTagMatcher matchTags, SuiteTagMatcher notMatchTags, String startWithTest, boolean includeMutants) {
+    this.matchTags = matchTags;
+    this.notMatchTags = notMatchTags;
+    this.startWithTest = startWithTest;
+    this.includeMutants = includeMutants;
   }
 
   public SuiteFilter(String suiteFilter, String excludeSuiteFilter) {
     matchTags = new SuiteTagMatcher(suiteFilter, true, false);
     notMatchTags = new SuiteTagMatcher(excludeSuiteFilter, false, false);
     startWithTest = null;
+    includeMutants = false;
+  }
+
+  public SuiteFilter includingMutants() {
+    if (includeMutants) {
+      return this;
+    }
+    return new SuiteFilter(matchTags, notMatchTags, startWithTest, true);
   }
 
   public boolean isMatchingTest(WikiPage testPage) {
-    boolean isTest = PageType.runsAsTest(testPage);
-    return isTest &&
+    return runsInThisSuite(testPage) &&
            matchTags.matches(testPage) &&
            !notMatchTags.matches(testPage) &&
            afterStartingTest(testPage);
+  }
+
+  private boolean runsInThisSuite(WikiPage testPage) {
+    PageType type = PageType.fromWikiPage(testPage);
+    return type == PageType.TEST || (includeMutants && type == PageType.MUTANT);
   }
 
   private boolean afterStartingTest(WikiPage testPage) {
@@ -68,7 +94,7 @@ public class SuiteFilter {
   public SuiteFilter getFilterForTestsInSuite(WikiPage suitePage) {
     PageData pageData = suitePage.getData();
     if (pageData.hasAttribute(PageType.SUITE.toString()) && matchTags.isFiltering() && matchTags.matches(suitePage)) {
-      return new SuiteFilter(null, notMatchTags.tagString, null, startWithTest).getFilterForTestsInSuite(suitePage);
+      return new SuiteFilter(null, notMatchTags.tagString, null, startWithTest, includeMutants).getFilterForTestsInSuite(suitePage);
     }
 
     if (notMatchTags.matches(suitePage)) {
