@@ -9,6 +9,7 @@ Individual cells keep pass and fail. The test page and the suite row use killed 
 | script | page builder |
 | --- | --- |
 | line | \| script \| echo fixture \| |
+| line | \| --- \| --- \| --- \| |
 | line | \| check \| echo \| hello \| goodbye \| |
 | attributes | Mutant=true |
 | markdown page | ColorKilled |
@@ -16,6 +17,7 @@ Individual cells keep pass and fail. The test page and the suite row use killed 
 | script | page builder |
 | --- | --- |
 | line | \| script \| echo fixture \| |
+| line | \| --- \| --- \| --- \| |
 | line | \| check \| echo \| hello \| hello \| |
 | attributes | Mutant=true |
 | markdown page | ColorSurvived |
@@ -23,6 +25,7 @@ Individual cells keep pass and fail. The test page and the suite row use killed 
 | script | page builder |
 | --- | --- |
 | line | \| script \| echo fixture \| |
+| line | \| --- \| --- \| --- \| |
 | line | \| check \| echo \| hello \| goodbye \| |
 | attributes | Mutant=true |
 | markdown page | ColorSuite.Killed |
@@ -30,6 +33,7 @@ Individual cells keep pass and fail. The test page and the suite row use killed 
 | script | page builder |
 | --- | --- |
 | line | \| script \| echo fixture \| |
+| line | \| --- \| --- \| --- \| |
 | line | \| check \| echo \| hello \| hello \| |
 | attributes | Mutant=true |
 | markdown page | ColorSuite.Survived |
