@@ -56,7 +56,7 @@ public class MarkdownPage extends BaseWikiPage implements FileBasedWikiPage {
   private final VariableSource variableSource;
   private final WikiPageFactory pages;
   private PageData pageData;
-  private long loadedModified = Long.MIN_VALUE;
+  private String loadedFile;
   private Map<String, String> cachedDefined;
   private String cachedDefinedStamp;
   private String renderingName;
@@ -127,10 +127,10 @@ public class MarkdownPage extends BaseWikiPage implements FileBasedWikiPage {
 
   @Override
   public PageData getData() {
-    long modified = fileSystem.exists(path) ? fileSystem.lastModified(path) : Long.MIN_VALUE;
-    if (pageData == null || modified != loadedModified) {
-      pageData = load();
-      loadedModified = modified;
+    String file = readFile();
+    if (pageData == null || !file.equals(loadedFile)) {
+      loadedFile = file;
+      pageData = load(file);
       cachedDefined = null;
       cachedDefinedStamp = null;
     }
@@ -313,7 +313,7 @@ public class MarkdownPage extends BaseWikiPage implements FileBasedWikiPage {
   @Override
   public VersionInfo commit(PageData data) {
     pageData = null;
-    loadedModified = Long.MIN_VALUE;
+    loadedFile = null;
     cachedDefined = null;
     cachedDefinedStamp = null;
     try {
@@ -429,8 +429,7 @@ public class MarkdownPage extends BaseWikiPage implements FileBasedWikiPage {
     return expanded.toString();
   }
 
-  private PageData load() {
-    String file = readFile();
+  private PageData load(String file) {
     FrontMatter matter = FrontMatter.read(file);
     WikiPageProperty properties = propertiesFrom(matter);
     properties.setLastModificationTime(new Date(fileSystem.lastModified(path)));
