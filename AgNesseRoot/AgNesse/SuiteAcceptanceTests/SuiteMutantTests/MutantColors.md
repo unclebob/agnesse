@@ -47,9 +47,10 @@ Individual cells keep pass and fail. The test page and the suite row use killed 
 | ensure | content contains | .survived { background: #fdd; } |
 | ensure | content contains | .pass { background: #cfc; } |
 | ensure | content contains | .fail { background: #fcc; } |
+| check | page | ColorKilled | has attribute | Mutant | true |
 | check | request page | ColorKilled?test&format=json | 200 |
-| ensure | content contains | "status": "killed" |
-| ensure | content contains | "status": "fail" |
+| ensure | content contains | "status":"killed" |
+| ensure | content contains | "status":"fail" |
 | check | request page | ColorKilled?test | 200 |
 
 | script | result view |
@@ -60,8 +61,8 @@ Individual cells keep pass and fail. The test page and the suite row use killed 
 | script | page driver |
 | --- | --- |
 | check | request page | ColorSurvived?test&format=json | 200 |
-| ensure | content contains | "status": "survived" |
-| ensure | content contains | "status": "pass" |
+| ensure | content contains | "status":"survived" |
+| ensure | content contains | "status":"pass" |
 | check | request page | ColorSurvived?test | 200 |
 
 | script | result view |
@@ -72,7 +73,7 @@ Individual cells keep pass and fail. The test page and the suite row use killed 
 | script | page driver |
 | --- | --- |
 | check | request page | ColorSuite?suite&format=json | 200 |
-| ensure | content contains | "status": "killed" |
-| ensure | content contains | "status": "survived" |
+| ensure | content contains | "status":"killed" |
+| ensure | content contains | "status":"survived" |
 | check | request page | ColorKilled | 200 |
 | ensure | content contains | ColorKilled?test |
