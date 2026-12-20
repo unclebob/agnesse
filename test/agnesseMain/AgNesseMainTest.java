@@ -228,12 +228,12 @@ public class AgNesseMainTest {
     int exitCode;
     try {
       exitCode = new AgNesseMain().launchAgNesse(new Arguments(
-        "-r", TEST_AGNESSE_ROOT, "-p", "0", "--listen", "999.999.999.999"));
+        "-r", TEST_AGNESSE_ROOT, "-p", "0", "--listen", "not a host"));
     } finally {
       System.setErr(original);
     }
     assertThat(exitCode, not(is(0)));
-    assertThat(captured.toString("UTF-8"), containsString("999.999.999.999"));
+    assertThat(captured.toString("UTF-8"), containsString("not a host"));
   }
 
   private AgNesseContext contextFor(Arguments arguments) throws Exception {
