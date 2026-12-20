@@ -22,6 +22,7 @@ public class SuiteHtmlFormatter extends InteractiveFormatter implements Closeabl
 
   private TestSummary pageCounts = new TestSummary();
   private int currentTest = 0;
+  private TestPage currentPage;
 
   private final String testBasePathName;
   private String testSystemName = null;
@@ -97,7 +98,8 @@ public class SuiteHtmlFormatter extends InteractiveFormatter implements Closeabl
   protected void addToTestSummaries(String relativeName, TestSummary testSummary) {
     HtmlTag tag = new HtmlTag("li");
 
-    tag.add(HtmlUtil.makeSpanTag("results " + getExecutionResult(relativeName, testSummary), testSummary.toString()));
+    tag.add(HtmlUtil.makeSpanTag("results " + getExecutionResult(relativeName, testSummary, false,
+      agnesse.testrunner.WikiTestPageUtil.isMutant(currentPage)), testSummary.toString()));
 
     HtmlTag link = HtmlUtil.makeLink("#" + relativeName + currentTest, relativeName);
     link.addAttribute("class", "link");
@@ -107,7 +109,8 @@ public class SuiteHtmlFormatter extends InteractiveFormatter implements Closeabl
       tag.add(HtmlUtil.makeSpanTag("", String.format("(%.03f seconds)", latestTestTime.elapsedSeconds())));
     }
 
-    pageCounts.add(getExecutionResult(relativeName, testSummary, wasInterrupted()));
+    pageCounts.add(getExecutionResult(relativeName, testSummary, wasInterrupted(),
+      agnesse.testrunner.WikiTestPageUtil.isMutant(currentPage)));
     HtmlTag insertScript = JavascriptUtil.makeAppendElementScript(testSummariesId, tag.html());
     writeData(insertScript.html());
   }
@@ -134,6 +137,7 @@ public class SuiteHtmlFormatter extends InteractiveFormatter implements Closeabl
   @Override
   public void testComplete(TestPage testPage, TestSummary testSummary) {
     latestTestTime.stop();
+    currentPage = testPage;
     super.testComplete(testPage, testSummary);
 
     processTestResults(getRelativeName(testPage), testSummary);
@@ -149,6 +153,20 @@ public class SuiteHtmlFormatter extends InteractiveFormatter implements Closeabl
       HtmlTag insertScript = JavascriptUtil.makeAppendElementScript(TEST_SUMMARIES_ID, tag);
       writeData(insertScript.html());
     }
+  }
+
+  @Override
+  protected agnesse.testsystems.ExecutionResult summaryResult() {
+    if (!hasTestSummaries()) {
+      return super.summaryResult();
+    }
+    if (wasInterrupted() || pageCounts.getExceptions() > 0) {
+      return agnesse.testsystems.ExecutionResult.ERROR;
+    }
+    if (pageCounts.getWrong() > 0) {
+      return agnesse.testsystems.ExecutionResult.FAIL;
+    }
+    return agnesse.testsystems.ExecutionResult.PASS;
   }
 
   @Override

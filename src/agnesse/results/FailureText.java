@@ -19,6 +19,9 @@ final class FailureText {
     if (text.length() == 0 && "empty".equals(page.optString("status"))) {
       return "Page executed no assertions";
     }
+    if (text.length() == 0 && "survived".equals(page.optString("status"))) {
+      return "Surviving mutant";
+    }
     return text.toString().trim();
   }
 

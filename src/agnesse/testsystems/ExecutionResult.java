@@ -8,7 +8,11 @@ public enum ExecutionResult {
   IGNORE,
   /** A test page ran and checked nothing. Counted as a failure, not an ignore. */
   EMPTY,
-  PASS;
+  PASS,
+  /** A mutant page failed an assertion. Counted as a passing page. */
+  KILLED,
+  /** A mutant page passed every assertion, or checked nothing. Counted as a failing page. */
+  SURVIVED;
 
   @Override
   public String toString() {
@@ -20,6 +24,18 @@ public enum ExecutionResult {
   }
   
   public static ExecutionResult getExecutionResult(String relativeName, TestSummary testSummary, boolean wasInterrupted) {
+    return getExecutionResult(relativeName, testSummary, wasInterrupted, false);
+  }
+
+  public static ExecutionResult getExecutionResult(String relativeName, TestSummary testSummary, boolean wasInterrupted, boolean mutant) {
+    ExecutionResult result = classify(relativeName, testSummary, wasInterrupted);
+    if (!mutant || wasInterrupted) {
+      return result;
+    }
+    return mutantOutcome(result);
+  }
+
+  private static ExecutionResult classify(String relativeName, TestSummary testSummary, boolean wasInterrupted) {
     if (testSummary.getWrong() > 0 || wasInterrupted) {
       return FAIL;
     } else if (testSummary.getExceptions() > 0) {
@@ -30,6 +46,28 @@ public enum ExecutionResult {
       return IGNORE;
     }
     return PASS;
+  }
+
+  /** The only place a mutant page's pass/fail is inverted. */
+  public static ExecutionResult mutantOutcome(ExecutionResult result) {
+    if (result == FAIL) {
+      return KILLED;
+    }
+    if (result == PASS || result == EMPTY) {
+      return SURVIVED;
+    }
+    return result;
+  }
+
+  public static String mutantStatus(String status) {
+    if (status == null) {
+      return null;
+    }
+    return mutantOutcome(ExecutionResult.valueOf(status.toUpperCase())).toString();
+  }
+
+  public static boolean failed(ExecutionResult result) {
+    return result == FAIL || result == ERROR || result == EMPTY || result == SURVIVED;
   }
 
   public static boolean executedNoAssertions(TestSummary testSummary) { return testSummary.getRight() == 0 && testSummary.getWrong() == 0 && testSummary.getIgnores() == 0 && testSummary.getExceptions() == 0; }

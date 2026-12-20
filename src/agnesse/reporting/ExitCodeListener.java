@@ -23,9 +23,15 @@ public class ExitCodeListener implements TestSystemListener {
 
   @Override
   public void testComplete(TestPage testPage, TestSummary testSummary) {
-    boolean noAssertions = testPage != null
-      && ExecutionResult.getExecutionResult(testPage.getName(), testSummary) == ExecutionResult.EMPTY;
-    if (noAssertions || testSummary.getWrong() > 0 || testSummary.getExceptions() > 0) {
+    if (testPage == null) {
+      if (testSummary.getWrong() > 0 || testSummary.getExceptions() > 0) {
+        failCount++;
+      }
+      return;
+    }
+    ExecutionResult result = ExecutionResult.getExecutionResult(
+      testPage.getName(), testSummary, false, agnesse.testrunner.WikiTestPageUtil.isMutant(testPage));
+    if (ExecutionResult.failed(result)) {
       failCount++;
     }
   }

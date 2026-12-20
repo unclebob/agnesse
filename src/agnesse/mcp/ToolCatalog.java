@@ -16,13 +16,13 @@ final class ToolCatalog {
       "List wiki pages. Each item has path, type, and tags.",
       new JSONObject()
         .put("path", string("List this page and its children. Omit for the whole wiki."))
-        .put("type", string("Keep pages of this type: test, suite, static, or test-adjunct."))
+        .put("type", string("Keep pages of this type: test, mutant, suite, static, or test-adjunct."))
         .put("tags", string("Comma-separated tags. A page is kept when it has any of them."))));
     tools.put(tool("run",
       "Run a page or a suite. Tag filters and a rerun-failures file match the command line. Returns the run id.",
       new JSONObject()
         .put("page", string("Wiki path of the page or suite."))
-        .put("suite", bool("Run the children. Omit to follow the page type."))
+        .put("suite", bool("Run the children. Omit to follow the page type. A mutant page runs as a test."))
         .put("tags", string("suiteFilter: comma-separated tags. A test matches when it has any of them."))
         .put("excludeTags", string("excludeSuiteFilter: skip a test that has any of these tags."))
         .put("rerunFailures", string("File of failed pages, or a full results document. Same as --rerun-failures.")),

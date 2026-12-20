@@ -101,7 +101,7 @@
         "path": { "type": "string" },
         "counts": { "$ref": "#/$defs/counts" },
         "durationMillis": { "type": "integer", "minimum": 0 },
-        "status": { "enum": ["pass", "fail", "error", "ignore", "empty"] },
+        "status": { "enum": ["pass", "fail", "error", "ignore", "empty", "killed", "survived"] },
         "blocks": { "type": "array", "items": { "$ref": "#/$defs/block" } }
       },
       "if": {

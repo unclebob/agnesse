@@ -86,7 +86,8 @@ public class JsonResultsFormatter extends BaseFormatter implements TableFinished
   public void testComplete(TestPage testPage, TestSummary testSummary) {
     String page = path(testPage);
     JSONObject counts = PageCounts.counts(blocks(page));
-    String status = PageCounts.status(testPage.getName(), counts);
+    boolean mutant = agnesse.testrunner.WikiTestPageUtil.isMutant(testPage);
+    String status = PageCounts.status(testPage.getName(), counts, mutant);
     if (RunDocument.failed(status)) {
       failures++;
     }
@@ -98,6 +99,7 @@ public class JsonResultsFormatter extends BaseFormatter implements TableFinished
       .put("assertions", assertionSummary(counts))
       .put("durationMillis", elapsed(page))
       .put("status", status)
+      .put("type", mutant ? "mutant" : "")
       .put("index", pagesFinished)
       .put("pages", pagesTotal));
   }
@@ -234,8 +236,8 @@ public class JsonResultsFormatter extends BaseFormatter implements TableFinished
         continue;
       }
       switch (event.optString("status")) {
-        case "pass" -> pages[0]++;
-        case "fail" -> pages[1]++;
+        case "pass", "killed" -> pages[0]++;
+        case "fail", "survived", "empty" -> pages[1]++;
         case "ignore" -> pages[2]++;
         case "error" -> pages[3]++;
         default -> { }

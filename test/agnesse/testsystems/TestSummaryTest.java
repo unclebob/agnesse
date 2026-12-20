@@ -18,4 +18,12 @@ public class TestSummaryTest {
     pageCounts.add(getExecutionResult("TestPage", new TestSummary(20, 0, 0, 20))); // 1 exception;
     Assert.assertEquals(new TestSummary(1, 4, 0, 2), pageCounts );
   }
+
+  @Test
+  public void killedMutantsCountAsRightPagesAndSurvivingMutantsCountAsWrongPages() {
+    TestSummary pageCounts = new TestSummary();
+    pageCounts.add(ExecutionResult.KILLED);
+    pageCounts.add(ExecutionResult.SURVIVED);
+    Assert.assertEquals(new TestSummary(1, 1, 0, 0), pageCounts);
+  }
 }
