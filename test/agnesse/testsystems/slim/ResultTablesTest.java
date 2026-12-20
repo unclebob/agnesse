@@ -2,6 +2,7 @@ package agnesse.testsystems.slim;
 
 import org.junit.Test;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
@@ -32,10 +33,20 @@ public class ResultTablesTest {
 
   @Test
   public void anEmptyLibraryTableIsKept() {
-    MarkdownTable table = MarkdownTable.parse("|\n");
+    MarkdownTable table = MarkdownTable.parse("");
     table.setOrigin("ScenarioLibrary");
 
+    assertEquals(0, table.getRowCount());
     assertTrue(ResultTables.emit(table));
     assertTrue(ResultTables.emit(null));
+  }
+
+  @Test
+  public void aOneRowLibraryScenarioIsOmitted() {
+    MarkdownTable table = MarkdownTable.parse("| scenario |\n| --- |\n");
+    table.setOrigin("ScenarioLibrary");
+
+    assertEquals(1, table.getRowCount());
+    assertFalse(ResultTables.emit(table));
   }
 }
