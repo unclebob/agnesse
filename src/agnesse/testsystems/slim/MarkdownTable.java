@@ -40,6 +40,23 @@ public final class MarkdownTable implements Table {
     return table;
   }
 
+  /** A fresh table with the same written cells. Results stay on the original. */
+  public MarkdownTable copy() {
+    MarkdownTable copy = new MarkdownTable();
+    for (List<Cell> row : rows) {
+      List<Cell> copied = new ArrayList<>();
+      for (Cell cell : row) {
+        copied.add(new Cell(cell.content));
+      }
+      copy.rows.add(copied);
+      copy.rowRecords.add(CellRecord.status(null));
+    }
+    copy.origin = origin;
+    copy.originPath = originPath;
+    copy.tearDown = tearDown;
+    return copy;
+  }
+
   private MarkdownTable() {
   }
 
