@@ -48,13 +48,31 @@ public class SuiteFilterTest {
   }
 
   @Test
-  public void aMutantPageMatchesAsATest() throws Exception {
+  public void aMutantPageIsSkippedUnlessTheFilterIncludesMutants() throws Exception {
     WikiPage mutant = WikiPageUtil.addPage(root, PathParser.parse("KilledCase"), "content");
     PageData data = mutant.getData();
     data.setAttribute("Mutant");
     mutant.commit(data);
 
-    assertTrue(new SuiteFilter(null, null, null, null).isMatchingTest(mutant));
+    SuiteFilter suite = new SuiteFilter(null, null, null, null);
+    assertFalse(suite.isMatchingTest(mutant));
+    SuiteFilter withMutants = suite.includingMutants();
+    assertTrue(withMutants.isMatchingTest(mutant));
+    assertTrue(withMutants.includingMutants().isMatchingTest(mutant));
+    assertTrue(withMutants.isMatchingTest(addTestPage(root, "Ordinary", "content")));
+    assertFalse(SuiteFilter.NO_MATCHING.includingMutants().isMatchingTest(mutant));
+
+    WikiPage taggedSuite = addSuitePage(root, "TaggedSuite", "suite");
+    PageData suiteData = taggedSuite.getData();
+    suiteData.setAttribute(PageData.PropertySUITES, "good");
+    taggedSuite.commit(suiteData);
+    WikiPage taggedMutant = WikiPageUtil.addPage(taggedSuite, PathParser.parse("TaggedKill"), "content");
+    PageData mutantData = taggedMutant.getData();
+    mutantData.setAttribute("Mutant");
+    taggedMutant.commit(mutantData);
+    SuiteFilter tagged = new SuiteFilter("good", null, null, null).includingMutants();
+    assertTrue(tagged.getFilterForTestsInSuite(taggedSuite).isMatchingTest(taggedMutant));
+    assertFalse(new SuiteFilter("good", null, null, null).getFilterForTestsInSuite(taggedSuite).isMatchingTest(taggedMutant));
   }
 
   @Test

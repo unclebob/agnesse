@@ -13,6 +13,7 @@ import agnesse.responders.refactoring.MovePageResponder;
 import agnesse.responders.refactoring.RefactorPageResponder;
 import agnesse.responders.refactoring.RenamePageResponder;
 import agnesse.responders.run.InstructionResponder;
+import agnesse.responders.run.MutantsResponder;
 import agnesse.responders.run.StopTestResponder;
 import agnesse.responders.run.SuiteResponder;
 import agnesse.responders.run.TestResponder;
@@ -49,6 +50,7 @@ public class ResponderFactory {
     addResponder("stoptest", StopTestResponder.class);
     addResponder("test", TestResponder.class);
     addResponder("suite", SuiteResponder.class);
+    addResponder("mutants", MutantsResponder.class);
     addResponder("names", NameWikiPageResponder.class);
     addResponder("searchProperties", SearchPropertiesResponder.class);
     addResponder("variables", ScopeVariablesResponder.class);

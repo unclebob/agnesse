@@ -189,6 +189,20 @@ public class SuiteResponderTest {
   }
 
   @Test
+  public void aSuiteRunSkipsMutantPages() throws Exception {
+    WikiPage mutant = addTestToSuite("KilledCase", fitFailFixture);
+    PageData data = mutant.getData();
+    data.removeAttribute("Test");
+    data.setAttribute("Mutant");
+    mutant.commit(data);
+
+    String results = runSuite();
+    assertSubString("\"path\":\"SuitePage.TestOne\"", results);
+    assertNotSubString("KilledCase", results);
+    assertNotSubString("\"status\":\"killed\"", results);
+  }
+
+  @Test
   public void testWithPrunedPage() throws Exception {
     WikiPage pageTwo = addTestToSuite("TestTwo", fitFailFixture + "\n" + fitFailFixture);
     PageData data = pageTwo.getData();

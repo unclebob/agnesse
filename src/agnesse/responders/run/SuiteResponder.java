@@ -171,8 +171,12 @@ public class SuiteResponder extends ChunkingResponder {
     }
   }
 
+  protected boolean includeMutants() {
+    return false;
+  }
+
   private boolean isMultipleTestsRun() {
-    return PageType.fromWikiPage(page) == PageType.SUITE;
+    return includeMutants() || PageType.fromWikiPage(page) == PageType.SUITE;
   }
 
   protected void addFormatters(MultipleTestsRunner runner) {
@@ -285,6 +289,9 @@ public class SuiteResponder extends ChunkingResponder {
 
   protected List<WikiPage> getPagesToRun() {
     SuiteFilter filter = createSuiteFilter(request, page.getFullPath().toString());
+    if (includeMutants()) {
+      filter = filter.includingMutants();
+    }
     SuiteContentsFinder suiteTestFinder = new SuiteContentsFinder(page, filter, root);
     List<WikiPage> pages = suiteTestFinder.getAllPagesToRunForThisSuite();
     return onlyFailedPages(pages);
