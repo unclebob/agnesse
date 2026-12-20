@@ -21,7 +21,7 @@ Claude, Cursor, and Grok take the same `mcpServers` block:
 }
 ```
 
-`run` takes a wiki path. Omit `suite` and a suite page runs its children, a test or mutant page runs alone. `tags` and `excludeTags` are the command line's `suiteFilter` and `excludeSuiteFilter`. `rerunFailures` is a file of failed pages. A test-adjunct page is listed and does not run on its own.
+`run` takes a wiki path. Omit `suite` and a suite page runs its children without mutants, a test or mutant page runs alone. `mutants` runs tests and mutants. `tags` and `excludeTags` are the command line's `suiteFilter` and `excludeSuiteFilter`. `rerunFailures` is a file of failed pages. A test-adjunct page is listed and does not run on its own.
 
 | script | mcp session |
 | --- | --- |
@@ -31,6 +31,7 @@ Claude, Cursor, and Grok take the same `mcpServers` block:
 | tagged page; | McpMixed.McpLater | test | later | \| script \| agnesse.fixtures.EchoFixture \|<br>\| --- \| --- \| --- \|<br>\| check \| echo \| hello \| hello \| |
 | page; | McpMixed.McpFail | test | \| script \| agnesse.fixtures.EchoFixture \|<br>\| --- \| --- \| --- \|<br>\| check \| echo \| hello \| goodbye \| |
 | page; | McpMixed.SetUp | test-adjunct | . |
+| page; | McpMixed.McpKilled | mutant | \| script \| agnesse.fixtures.EchoFixture \|<br>\| --- \| --- \| --- \|<br>\| check \| echo \| hello \| goodbye \| |
 | check | tools | list_pages, run, get_results |
 | check | type of | McpMixed | suite |
 | check | type of | McpMixed.McpPass | test |
@@ -40,7 +41,7 @@ Claude, Cursor, and Grok take the same `mcpServers` block:
 | check | pages of type | test-adjunct | 1 |
 | check | pages with tag | later | 1 |
 | check | pages with tag | later, missing | 1 |
-| check | pages under | McpMixed | 5 |
+| check | pages under | McpMixed | 6 |
 | $pass= | run | McpMixed.McpPass |
 | ensure | results for | $pass | contain | "schemaVersion": 1 |
 | ensure | results for | $pass | contain | "status": "pass" |
@@ -48,6 +49,10 @@ Claude, Cursor, and Grok take the same `mcpServers` block:
 | $suite= | run | McpMixed |
 | check | failures in | $suite | 1 |
 | ensure | results for | $suite | contain | McpFail |
+| reject | results for | $suite | contain | McpKilled |
+| $mutants= | run with mutants; | McpMixed |
+| ensure | results for | $mutants | contain | McpKilled |
+| ensure | results for | $mutants | contain | "status": "killed" |
 | $rerun= | rerun | McpMixed |
 | check | failures in | $rerun | 1 |
 | reject | results for | $rerun | contain | McpPass |

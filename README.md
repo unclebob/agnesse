@@ -43,17 +43,17 @@ A suite page does that for each child test. The suite itself is not a test.
 
 ### Suites
 
-A page with `"type": "suite"` is a suite. Running `?suite` (or `-c Wiki.Path?suite`) runs the test pages under it. `suiteFilter` keeps only pages that carry a given tag. `excludeSuiteFilter` drops pages that carry a given tag.
+A page with `"type": "suite"` is a suite. Running `?suite` (or `-c Wiki.Path?suite`) runs the ordinary test pages under it and skips mutants. Running `?mutants` (or `-c Wiki.Path?mutants`) runs tests and mutants. On a parent test page, `?mutants` runs that page and its descendant tests and mutants. `suiteFilter` keeps only pages that carry a given tag. `excludeSuiteFilter` drops pages that carry a given tag.
 
 A suite can define classpath entries, `COMMAND_PATTERN`, and `SLIM_PORT`. Child pages inherit those wiki variables. Import and library tables run only if they sit on the test page or on an included adjunct (`SetUp`, `SuiteSetUp`, `ScenarioLibrary`).
 
 ### Test pages and test-adjunct pages
 
-`"type": "test"` is a test. `"type": "mutant"` is a mutation-testing page. It runs as a test, on its own and in a suite, with the same `SetUp`, `TearDown`, and `ScenarioLibrary` pages. `"type": "test-adjunct"` is included into a test. The adjunct names are `SetUp`, `TearDown`, `SuiteSetUp`, `SuiteTearDown`, and `ScenarioLibrary`. Their tables are Slim tables. Requesting `?test` on a test-adjunct page is an error. MCP lists those pages and does not run them on their own.
+`"type": "test"` is a test. `"type": "mutant"` is a mutation-testing page. It runs as a test on its own with `?test`, and with `?mutants` on a suite or parent test page, with the same `SetUp`, `TearDown`, and `ScenarioLibrary` pages. `"type": "test-adjunct"` is included into a test. The adjunct names are `SetUp`, `TearDown`, `SuiteSetUp`, `SuiteTearDown`, and `ScenarioLibrary`. Their tables are Slim tables. Requesting `?test` on a test-adjunct page is an error. MCP lists those pages and does not run them on their own.
 
 ### Mutant pages
 
-A mutant page inverts the page outcome. If an assertion fails, the mutant is killed: that is a pass, and the overall result is a lighter green. If every assertion passes, the mutant survived: that is a fail, and the overall result is a lighter red. Cells keep their normal pass and fail colors, so the assertion that killed the mutant is still red. A mutant with no assertions survives. An exception stays an error. In a suite, a killed mutant counts as a right page and a surviving mutant counts as a wrong page. The command-line exit code counts surviving mutants and does not count killed mutants.
+A mutant page inverts the page outcome. If an assertion fails, the mutant is killed: that is a pass, and the overall result is a lighter green. If every assertion passes, the mutant survived: that is a fail, and the overall result is a lighter red. Cells keep their normal pass and fail colors, so the assertion that killed the mutant is still red. A mutant with no assertions survives. An exception stays an error. In a `?mutants` run, a killed mutant counts as a right page and a surviving mutant counts as a wrong page. The command-line exit code counts surviving mutants and does not count killed mutants. Hide Passed hides passed pages and killed mutants, and leaves surviving mutants visible.
 
 Composition:
 
@@ -640,7 +640,7 @@ java -jar build/libs/agnesse-*-standalone.jar -p 8001
 
 The standalone jar's main class is `agnesseMain.AgNesseMain`. `--listen 0.0.0.0` listens on every interface. Any other `--listen` address binds that address.
 
-Open `http://127.0.0.1:8001/`. `FrontPage` links to the user guide and the acceptance suite. Open a test page and click Test. Open a suite page and click Suite. The page is rewritten with colored cells. JSON is available with `?test&format=json` or `?suite&format=json`.
+Open `http://127.0.0.1:8001/`. `FrontPage` links to the user guide and the acceptance suite. Open a test page and click Test. Open a suite page and click Suite. Click Mutants, or press `m`, to run tests and mutants. The page is rewritten with colored cells. JSON is available with `?test&format=json`, `?suite&format=json`, or `?mutants&format=json`.
 
 ### Command line
 
@@ -693,7 +693,7 @@ This file does not choose the Slim server. See [How a page picks its server](#ho
 }
 ```
 
-`run` takes a wiki path. Omit `suite` and a suite page runs its children, a test page runs alone. `tags` and `excludeTags` are the command line's `suiteFilter` and `excludeSuiteFilter`. `rerunFailures` is a file of failed pages. A test-adjunct page is listed and does not run on its own.
+`run` takes a wiki path. Omit `suite` and a suite page runs its children without mutants, a test page runs alone. `mutants` runs tests and mutants. `tags` and `excludeTags` are the command line's `suiteFilter` and `excludeSuiteFilter`. `rerunFailures` is a file of failed pages. A test-adjunct page is listed and does not run on its own.
 
 ## Build
 
