@@ -4,6 +4,7 @@ public enum PageType {
 
   SUITE("Suite"),
   TEST("Test"),
+  MUTANT("Mutant"),
   TEST_ADJUNCT(TestAdjunct.TYPE),
   STATIC("Static");
 
@@ -26,6 +27,10 @@ public enum PageType {
 
     if (data.hasAttribute(TEST.toString())) {
       return TEST;
+    }
+
+    if (data.hasAttribute(MUTANT.toString())) {
+      return MUTANT;
     }
 
     if (data.hasAttribute(TEST_ADJUNCT.toString())) {
@@ -68,6 +73,9 @@ public enum PageType {
     if (data.hasAttribute(TEST.toString())) {
       return TEST.frontMatter();
     }
+    if (data.hasAttribute(MUTANT.toString())) {
+      return MUTANT.frontMatter();
+    }
     if (data.hasAttribute(TEST_ADJUNCT.toString())) {
       return TEST_ADJUNCT.frontMatter();
     }
@@ -80,6 +88,22 @@ public enum PageType {
         return type;
     }
     return STATIC;
+  }
+
+  public boolean runsAsTest() {
+    return this == TEST || this == MUTANT;
+  }
+
+  public static boolean runsAsTest(WikiPage page) {
+    if (page == null) {
+      return false;
+    }
+    PageData data = page.getData();
+    return data.hasAttribute(TEST.toString()) || data.hasAttribute(MUTANT.toString());
+  }
+
+  public static boolean isMutant(WikiPage page) {
+    return page != null && fromWikiPage(page) == MUTANT;
   }
 
   private String description;
@@ -99,6 +123,9 @@ public enum PageType {
     }
     if (this == TEST) {
       return testName(pageName);
+    }
+    if (this == MUTANT) {
+      return false;
     }
     if (this == TEST_ADJUNCT) {
       return TestAdjunct.named(pageName);

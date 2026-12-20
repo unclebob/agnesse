@@ -48,6 +48,16 @@ public class SuiteFilterTest {
   }
 
   @Test
+  public void aMutantPageMatchesAsATest() throws Exception {
+    WikiPage mutant = WikiPageUtil.addPage(root, PathParser.parse("KilledCase"), "content");
+    PageData data = mutant.getData();
+    data.setAttribute("Mutant");
+    mutant.commit(data);
+
+    assertTrue(new SuiteFilter(null, null, null, null).isMatchingTest(mutant));
+  }
+
+  @Test
   public void testTestRequiresTag() throws Exception {
     SuiteFilter filter = new SuiteFilter("good", null, null,  "");
     

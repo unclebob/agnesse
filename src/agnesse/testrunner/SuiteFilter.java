@@ -45,8 +45,7 @@ public class SuiteFilter {
   }
 
   public boolean isMatchingTest(WikiPage testPage) {
-    PageData data = testPage.getData();
-    boolean isTest = data.hasAttribute(PageType.TEST.toString());
+    boolean isTest = PageType.runsAsTest(testPage);
     return isTest &&
            matchTags.matches(testPage) &&
            !notMatchTags.matches(testPage) &&

@@ -101,7 +101,7 @@ public class WikiPageUtil {
   }
 
   public static boolean isTestPage(WikiPage page) {
-    return page.getData().hasAttribute("Test");
+    return PageType.runsAsTest(page);
   }
 
   public static boolean rendersSlimTables(WikiPage page) {

@@ -48,6 +48,18 @@ public class WikiPageActionsTest {
   }
 
   @Test
+  public void aMutantPageOffersTheTestAction() {
+    WikiPage page = new WikiPageDummy("KilledCase", "", new WikiPageDummy());
+    PageData data = page.getData();
+    data.setAttribute("Mutant");
+    page.commit(data);
+
+    WikiPageActions actions = new WikiPageActions(page);
+    assertTrue(actions.isTestPage());
+    assertFalse(actions.isSuitePage());
+  }
+
+  @Test
   public void aMissingPageHasNoActionsAndNoName() {
     WikiPageActions actions = new WikiPageActions(null);
     assertFalse(actions.isTestPage());

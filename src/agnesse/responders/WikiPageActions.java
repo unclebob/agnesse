@@ -16,7 +16,7 @@ public class WikiPageActions {
   }
 
   public boolean isTestPage() {
-    return hasAction("Test");
+    return page != null && agnesse.wiki.WikiPageUtil.isTestPage(page);
   }
 
   public boolean isSuitePage() {

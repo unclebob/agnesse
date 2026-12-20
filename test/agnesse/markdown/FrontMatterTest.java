@@ -242,6 +242,19 @@ public class FrontMatterTest {
     assertEquals(FrontMatter.defaultJson("Default"), FrontMatter.defaultJson(null));
     assertEquals("{\n  \"type\": \"test-adjunct\",\n  \"tags\": [],\n  \"help\": null,\n  \"prune\": false\n}",
       FrontMatter.defaultJson("test-adjunct"));
+    assertEquals("{\n  \"type\": \"mutant\",\n  \"tags\": [],\n  \"help\": null,\n  \"prune\": false\n}",
+      FrontMatter.defaultJson("Mutant"));
+  }
+
+  @Test
+  public void mutantIsAPageTypeThatRunsAsATest() {
+    FrontMatter matter = FrontMatter.read("{ \"type\": \"mutant\" }\n| script |\n");
+    assertEquals("mutant", matter.type());
+
+    PageData data = new PageData("body", new WikiPageProperty());
+    FrontMatter.apply(data, matter, "KilledCase");
+    assertTrue(data.hasAttribute("Mutant"));
+    assertFalse(data.hasAttribute("Test"));
   }
 
   @Test
