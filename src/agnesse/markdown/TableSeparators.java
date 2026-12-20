@@ -2,12 +2,15 @@ package agnesse.markdown;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Pattern;
 
 /**
  * A pipe table whose first row is shorter than a later row still needs a
  * separator as wide as the widest row, or the extra cells are discarded.
  */
 public final class TableSeparators {
+  private static final Pattern SEPARATOR = Pattern.compile("\\|(\\s*-+\\s*\\|)+\\s*");
+
   private TableSeparators() {
   }
 
@@ -97,7 +100,7 @@ public final class TableSeparators {
   }
 
   private static boolean separator(String line) {
-    return line.trim().matches("\\|(\\s*-+\\s*\\|)+\\s*");
+    return SEPARATOR.matcher(line.trim()).matches();
   }
 
   private static String pad(String line, int columns) {

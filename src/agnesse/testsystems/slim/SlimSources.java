@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * The Slim documents of one test, each parsed on its own. An unclosed fence
@@ -52,6 +53,8 @@ public final class SlimSources {
       return target;
     }
   }
+
+  private static final ConcurrentHashMap<String, Document> DOCUMENTS = new ConcurrentHashMap<>();
 
   private final List<Item> items = new ArrayList<>();
 
@@ -103,19 +106,46 @@ public final class SlimSources {
   }
 
   private void read(MarkdownPage page, WikiPage context, boolean tearDown, Set<String> seen) {
+    String expanded = page.expandedForSlim(context);
+    Document document = DOCUMENTS.computeIfAbsent(expanded, SlimSources::parse);
+    replay(document, page, context, tearDown, seen);
+  }
+
+  private void replay(Document document, MarkdownPage page, WikiPage context, boolean tearDown, Set<String> seen) {
+    String origin = page.getName();
+    String originPath = PathParser.render(page.getFullPath());
+    for (Step step : document.steps) {
+      if (step.table != null) {
+        MarkdownTable table = step.table.copy();
+        table.setTearDown(tearDown);
+        table.setOrigin(origin);
+        table.setOriginPath(originPath);
+        items.add(Item.table(table));
+      } else if (step.alias != null) {
+        items.add(Item.alias(step.alias, step.target));
+      } else if (step.include != null) {
+        include(page, step.include, context, tearDown, seen);
+      } else if (step.error != null) {
+        items.add(Item.error(step.error.replace("{page}", origin)));
+      }
+    }
+  }
+
+  private static Document parse(String expanded) {
+    Document document = new Document();
     StringBuilder buffer = new StringBuilder();
     StringBuilder fenceBody = new StringBuilder();
     String info = "";
     MarkdownFences fence = new MarkdownFences();
-    for (String line : page.expandedForSlim(context).split("\n")) {
+    for (String line : expanded.split("\n")) {
       boolean wasInside = fence.inside();
       if (fence.boundary(line)) {
         if (!wasInside) {
-          flush(buffer, tearDown, page.getName(), PathParser.render(page.getFullPath()));
+          flush(document, buffer);
           info = fenceInfo(line);
           fenceBody = new StringBuilder();
         } else {
-          includeOrSkip(page, info, fenceBody.toString(), context, tearDown, seen);
+          includeOrSkip(document, info, fenceBody.toString());
         }
         continue;
       }
@@ -125,25 +155,25 @@ public final class SlimSources {
         buffer.append(line).append('\n');
       }
     }
-    flush(buffer, tearDown, page.getName(), PathParser.render(page.getFullPath()));
+    flush(document, buffer);
     if (fence.inside()) {
-      items.add(Item.error("Unclosed code fence on " + page.getName()));
+      document.steps.add(Step.error("Unclosed code fence on {page}"));
     }
+    return document;
   }
 
-  private void includeOrSkip(MarkdownPage page, String info, String body, WikiPage context,
-                              boolean tearDown, Set<String> seen) {
+  private static void includeOrSkip(Document document, String info, String body) {
     if (!info.startsWith("agnesse")) {
       return;
     }
     try {
       AgNesseBlock block = AgNesseBlock.parse(body);
       if ("alias".equals(block.command())) {
-        rememberAlias(block.argument());
+        rememberAlias(document, block.argument());
         return;
       }
       if ("include".equals(block.command()) || "scenarios".equals(block.command())) {
-        include(page, block.argument(), context, tearDown, seen);
+        document.steps.add(Step.include(block.argument()));
       }
     } catch (IllegalArgumentException ignored) {
       // An unknown command is not a document of tables.
@@ -161,7 +191,7 @@ public final class SlimSources {
     }
   }
 
-  private void rememberAlias(String argument) {
+  private static void rememberAlias(Document document, String argument) {
     String[] parts = argument.split("\n", 2);
     if (parts.length < 2) {
       return;
@@ -171,20 +201,53 @@ public final class SlimSources {
     if (alias.isEmpty() || target.isEmpty()) {
       return;
     }
-    items.add(Item.alias(alias, target));
+    document.steps.add(Step.alias(alias, target));
   }
 
-  private void flush(StringBuilder buffer, boolean tearDown, String origin, String originPath) {
+  private static void flush(Document document, StringBuilder buffer) {
     for (MarkdownTable table : new MarkdownTableScanner(buffer.toString())) {
-      table.setTearDown(tearDown);
-      table.setOrigin(origin);
-      table.setOriginPath(originPath);
-      items.add(Item.table(table));
+      document.steps.add(Step.table(table));
     }
     buffer.setLength(0);
   }
 
   private static String fenceInfo(String line) {
     return line.trim().replaceFirst("^`+", "").trim();
+  }
+
+  private static final class Document {
+    private final List<Step> steps = new ArrayList<>();
+  }
+
+  private static final class Step {
+    private final MarkdownTable table;
+    private final String alias;
+    private final String target;
+    private final String include;
+    private final String error;
+
+    private Step(MarkdownTable table, String alias, String target, String include, String error) {
+      this.table = table;
+      this.alias = alias;
+      this.target = target;
+      this.include = include;
+      this.error = error;
+    }
+
+    static Step table(MarkdownTable table) {
+      return new Step(table, null, null, null, null);
+    }
+
+    static Step alias(String alias, String target) {
+      return new Step(null, alias, target, null, null);
+    }
+
+    static Step include(String argument) {
+      return new Step(null, null, null, argument, null);
+    }
+
+    static Step error(String error) {
+      return new Step(null, null, null, null, error);
+    }
   }
 }
