@@ -46,6 +46,7 @@ public class HtmlUtilTest {
     String html = getActionsHtml(pageName);
     verifyDefaultLinks(html, pageName);
     assertSubString("<a class=\"nav-link text-secondary\" href=\"" + pageName + "?test\" accesskey=\"t\">Test</a>", html);
+    assertSubString("<a class=\"nav-link text-secondary\" href=\"" + pageName + "?mutants\" accesskey=\"m\">Mutants</a>", html);
   }
 
   @Test
@@ -54,6 +55,7 @@ public class HtmlUtilTest {
     String html = getActionsHtml(pageName);
     verifyDefaultLinks(html, pageName);
     assertSubString("<a class=\"nav-link text-secondary\" href=\"" + pageName + "?test\" accesskey=\"t\">Test</a>", html);
+    assertSubString("<a class=\"nav-link text-secondary\" href=\"" + pageName + "?mutants\" accesskey=\"m\">Mutants</a>", html);
   }
 
   @Test
@@ -62,6 +64,7 @@ public class HtmlUtilTest {
     String html = getActionsHtml(pageName);
     verifyDefaultLinks(html, pageName);
     assertSubString("<a class=\"nav-link text-secondary\" href=\"" + pageName + "?suite\" accesskey=\"t\">Suite</a>", html);
+    assertSubString("<a class=\"nav-link text-secondary\" href=\"" + pageName + "?mutants\" accesskey=\"m\">Mutants</a>", html);
   }
 
   @Test
@@ -70,6 +73,7 @@ public class HtmlUtilTest {
     String html = getActionsHtml(pageName);
     verifyDefaultLinks(html, pageName);
     assertSubString("<a class=\"nav-link text-secondary\" href=\"" + pageName + "?suite\" accesskey=\"t\">Suite</a>", html);
+    assertSubString("<a class=\"nav-link text-secondary\" href=\"" + pageName + "?mutants\" accesskey=\"m\">Mutants</a>", html);
   }
 
   @Test

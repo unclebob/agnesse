@@ -26,6 +26,7 @@ public class WikiPageActionsTest {
     WikiPageActions actions = new WikiPageActions(page);
     assertTrue(actions.isTestPage());
     assertTrue(actions.isSuitePage());
+    assertTrue(actions.isMutantsPage());
     assertTrue(actions.isWithEdit());
     assertTrue(actions.isWithRefactor());
     assertTrue(actions.isWithSearch());
@@ -39,6 +40,7 @@ public class WikiPageActionsTest {
     WikiPageActions actions = new WikiPageActions(new WikiPageDummy("Plain", "", new WikiPageDummy()));
     assertFalse(actions.isTestPage());
     assertFalse(actions.isSuitePage());
+    assertFalse(actions.isMutantsPage());
     assertFalse(actions.isWithEdit());
     assertFalse(actions.isWithRefactor());
     assertFalse(actions.isWithSearch());
@@ -57,6 +59,33 @@ public class WikiPageActionsTest {
     WikiPageActions actions = new WikiPageActions(page);
     assertTrue(actions.isTestPage());
     assertFalse(actions.isSuitePage());
+    assertFalse(actions.isMutantsPage());
+  }
+
+  @Test
+  public void aTestPageOffersTheMutantsAction() {
+    WikiPage page = new WikiPageDummy("Ordinary", "", new WikiPageDummy());
+    PageData data = page.getData();
+    data.setAttribute("Test");
+    page.commit(data);
+
+    WikiPageActions actions = new WikiPageActions(page);
+    assertTrue(actions.isTestPage());
+    assertFalse(actions.isSuitePage());
+    assertTrue(actions.isMutantsPage());
+  }
+
+  @Test
+  public void aSuitePageOffersTheMutantsAction() {
+    WikiPage page = new WikiPageDummy("MySuite", "", new WikiPageDummy());
+    PageData data = page.getData();
+    data.setAttribute("Suite");
+    page.commit(data);
+
+    WikiPageActions actions = new WikiPageActions(page);
+    assertFalse(actions.isTestPage());
+    assertTrue(actions.isSuitePage());
+    assertTrue(actions.isMutantsPage());
   }
 
   @Test
@@ -64,6 +93,7 @@ public class WikiPageActionsTest {
     WikiPageActions actions = new WikiPageActions(null);
     assertFalse(actions.isTestPage());
     assertFalse(actions.isSuitePage());
+    assertFalse(actions.isMutantsPage());
     assertFalse(actions.isWithEdit());
     assertFalse(actions.isWithRefactor());
     assertFalse(actions.isWithSearch());

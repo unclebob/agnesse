@@ -12,6 +12,10 @@
     <span class="help-key-def">Test page or suite</span>
    </li>
    <li>
+    <kbd>m</kbd>
+    <span class="help-key-def">Run tests and mutants</span>
+   </li>
+   <li>
     <kbd>e</kbd>
     <span class="help-key-def">Edit page</span>
    </li>
@@ -87,6 +91,9 @@
  #if( $actions.suitePage )
     Mousetrap.bind('t', function() { window.location.href ="$localPath?suite"; });
   #end
+ #if( $actions.mutantsPage )
+    Mousetrap.bind('m', function() { window.location.href ="$localPath?mutants"; });
+ #end
   #if( $actions.withEdit)
     Mousetrap.bind('e', function() { window.location.href ="$localPath?edit"; });
   #end
