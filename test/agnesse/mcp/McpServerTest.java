@@ -227,6 +227,7 @@ public class McpServerTest {
     assertTrue(text(call("run", new JSONObject().put("page", "Missing"))).contains("no such page"));
     assertTrue(text(call("run", new JSONObject().put("page", "SetUp"))).contains("error loading page"));
     assertTrue(text(call("run", new JSONObject().put("page", "Mix").put("suite", "yes"))).contains("suite must be a boolean"));
+    assertTrue(text(call("run", new JSONObject().put("page", "Mix").put("mutants", "yes"))).contains("mutants must be a boolean"));
     assertTrue(text(call("run", new JSONObject().put("page", 1))).contains("page must be a string"));
     assertTrue(text(call("nope", new JSONObject())).contains("unknown tool"));
     assertTrue(text(call("get_results", new JSONObject())).contains("runId is required"));
@@ -284,6 +285,32 @@ public class McpServerTest {
     assertFalse(document, document.contains("UntaggedFail"));
     assertEquals(0, new JSONObject(document).getJSONObject("run").getJSONArray("failedPages").length());
     assertFalse(results.has("isError"));
+  }
+
+  @Test
+  public void aSuiteRunSkipsMutantsAndAMutantsRunKeepsThem() throws Exception {
+    write("Nest", "suite", List.of(), "");
+    write("Nest.Ordinary", "test", List.of(), echo("hello", "hello"));
+    write("Nest.Killed", "mutant", List.of(), echo("hello", "goodbye"));
+    initialize();
+
+    JSONObject suiteRun = call("run", new JSONObject().put("page", "Nest"));
+    assertFalse(text(suiteRun), suiteRun.optBoolean("isError"));
+    String suiteDoc = text(call("get_results", new JSONObject().put("runId", new JSONObject(text(suiteRun)).getString("runId"))));
+    assertTrue(suiteDoc, suiteDoc.contains("Nest.Ordinary"));
+    assertFalse(suiteDoc, suiteDoc.contains("Nest.Killed"));
+
+    JSONObject mutantsRun = call("run", new JSONObject().put("page", "Nest").put("mutants", true));
+    assertFalse(text(mutantsRun), mutantsRun.optBoolean("isError"));
+    String mutantsDoc = text(call("get_results", new JSONObject().put("runId", new JSONObject(text(mutantsRun)).getString("runId"))));
+    assertTrue(mutantsDoc, mutantsDoc.contains("Nest.Ordinary"));
+    assertTrue(mutantsDoc, mutantsDoc.contains("Nest.Killed"));
+    assertTrue(mutantsDoc, mutantsDoc.contains("\"status\": \"killed\""));
+
+    JSONObject notMutants = call("run", new JSONObject().put("page", "Nest").put("mutants", false).put("suite", JSONObject.NULL));
+    assertFalse(text(notMutants), notMutants.optBoolean("isError"));
+    JSONObject nullMutants = call("run", new JSONObject().put("page", "Nest").put("mutants", JSONObject.NULL));
+    assertFalse(text(nullMutants), nullMutants.optBoolean("isError"));
   }
 
   private void initialize() throws Exception {
