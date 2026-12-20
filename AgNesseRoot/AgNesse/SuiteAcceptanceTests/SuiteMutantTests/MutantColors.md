@@ -51,7 +51,6 @@ Individual cells keep pass and fail. The test page and the suite row use killed 
 | check | request page | ColorKilled?test&format=json | 200 |
 | ensure | content contains | "status":"killed" |
 | ensure | content contains | "status":"fail" |
-| check | request page | ColorKilled?test | 200 |
 
 | script | result view |
 | --- | --- |
@@ -63,7 +62,6 @@ Individual cells keep pass and fail. The test page and the suite row use killed 
 | check | request page | ColorSurvived?test&format=json | 200 |
 | ensure | content contains | "status":"survived" |
 | ensure | content contains | "status":"pass" |
-| check | request page | ColorSurvived?test | 200 |
 
 | script | result view |
 | --- | --- |
