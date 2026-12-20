@@ -129,7 +129,7 @@ public final class WikiTools {
       return ToolResult.error("no such page: " + name);
     }
     String command = RunQuery.json(
-      command(name, asSuite(args, page), text(args, "tags"), text(args, "excludeTags")),
+      command(name, asMutants(args), asSuite(args, page), text(args, "tags"), text(args, "excludeTags")),
       text(args, "rerunFailures"));
     try {
       ByteArrayOutputStream sink = new ByteArrayOutputStream();
@@ -148,9 +148,9 @@ public final class WikiTools {
     return message == null || message.isBlank() ? "run failed" : message;
   }
 
-  private static String command(String page, boolean suite, String tags, String exclude) {
+  private static String command(String page, boolean mutants, boolean suite, String tags, String exclude) {
     StringBuilder command = new StringBuilder(page);
-    command.append(suite ? "?suite" : "?test");
+    command.append(mutants ? "?mutants" : suite ? "?suite" : "?test");
     add(command, "suiteFilter", tags);
     add(command, "excludeSuiteFilter", exclude);
     return command.toString();
@@ -170,6 +170,17 @@ public final class WikiTools {
     Object value = args.get("suite");
     if (!(value instanceof Boolean)) {
       throw new IllegalArgumentException("suite must be a boolean");
+    }
+    return (Boolean) value;
+  }
+
+  private static boolean asMutants(JSONObject args) {
+    if (!args.has("mutants") || args.isNull("mutants")) {
+      return false;
+    }
+    Object value = args.get("mutants");
+    if (!(value instanceof Boolean)) {
+      throw new IllegalArgumentException("mutants must be a boolean");
     }
     return (Boolean) value;
   }

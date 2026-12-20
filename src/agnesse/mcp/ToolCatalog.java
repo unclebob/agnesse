@@ -22,7 +22,8 @@ final class ToolCatalog {
       "Run a page or a suite. Tag filters and a rerun-failures file match the command line. Returns the run id.",
       new JSONObject()
         .put("page", string("Wiki path of the page or suite."))
-        .put("suite", bool("Run the children. Omit to follow the page type. A mutant page runs as a test."))
+        .put("suite", bool("Run the children without mutants. Omit to follow the page type. A mutant page runs as a test."))
+        .put("mutants", bool("Run tests and mutants. A suite runs descendant tests and mutants. A test page runs itself and its descendants."))
         .put("tags", string("suiteFilter: comma-separated tags. A test matches when it has any of them."))
         .put("excludeTags", string("excludeSuiteFilter: skip a test that has any of these tags."))
         .put("rerunFailures", string("File of failed pages, or a full results document. Same as --rerun-failures.")),

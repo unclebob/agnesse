@@ -108,6 +108,10 @@ public class McpSession {
     return runId(new JSONObject().put("page", page).put("suite", false));
   }
 
+  public String runWithMutants(String page) throws Exception {
+    return runId(new JSONObject().put("page", page).put("mutants", true));
+  }
+
   public String runWithTags(String page, String tags) throws Exception {
     return runId(new JSONObject().put("page", page).put("tags", tags));
   }
