@@ -18,7 +18,7 @@ A suite counts a killed mutant as a right page and a surviving mutant as a wrong
 | ensure | output contains | "status": "survived" |
 | ensure | output contains | MutantMix.Survived |
 | ensure | output contains | "failedPages" |
-| ensure | output contains | "actual":"setup" |
+| ensure | output contains | "actual": "setup" |
 | check | rerun failures | MutantMix?suite | 1 |
 | ensure | output contains | MutantMix.Survived |
 | reject | output contains | MutantMix.Killed |
