@@ -7,7 +7,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.Date;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -19,6 +18,7 @@ import util.FileUtil;
 public class MemoryFileSystem implements FileSystem {
   public static final String DIRECTORY_PLACEHOLDER = "*This is a directory*";
   private final Map<String, Payload> files = new LinkedHashMap<>();
+  private long written;
 
   @Override
   public void makeFile(File file, String content) {
@@ -52,7 +52,7 @@ public class MemoryFileSystem implements FileSystem {
       // A longer path is a child only when the next character is a separator.
       // Otherwise WikiPage.md would make WikiPage look like a directory.
       if (filePath.startsWith(path + "/") || filePath.startsWith(path + File.separator)) {
-        return new Payload(DIRECTORY_PLACEHOLDER);
+        return new Payload(DIRECTORY_PLACEHOLDER, 0);
       }
     }
     return null;
@@ -107,6 +107,12 @@ public class MemoryFileSystem implements FileSystem {
   }
 
   @Override
+  public long length(File file) {
+    Payload payload = files.get(file.getPath());
+    return payload != null ? payload.payload.length() : 0;
+  }
+
+  @Override
   public void rename(File file, File originalFile) {
     throw new IllegalStateException("FileSystem.rename() has not been implemented for Memory file system.");
   }
@@ -118,16 +124,16 @@ public class MemoryFileSystem implements FileSystem {
   }
 
   private Payload payload(String payload) {
-    return new Payload(payload);
+    return new Payload(payload, ++written);
   }
 
   private static class Payload {
     private final String payload;
     private final long lastModified;
 
-    private Payload(String payload) {
+    private Payload(String payload, long lastModified) {
       this.payload = payload;
-      this.lastModified = new Date().getTime();
+      this.lastModified = lastModified;
     }
   }
 }

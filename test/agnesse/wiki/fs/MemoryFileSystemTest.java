@@ -3,6 +3,7 @@ package agnesse.wiki.fs;
 import java.io.File;
 
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertTrue;
 
 import agnesse.wiki.fs.MemoryFileSystem;
@@ -22,6 +23,14 @@ public class MemoryFileSystemTest {
 
     fileSystem.makeDirectory(pageOne);
     fileSystem.makeFile(contentFile, "content");
+  }
+
+  @Test
+  public void rewritingAFileAdvancesLastModified() {
+    long first = fileSystem.lastModified(contentFile);
+    fileSystem.makeFile(contentFile, "changed");
+
+    assertNotEquals(first, fileSystem.lastModified(contentFile));
   }
 
   @Test

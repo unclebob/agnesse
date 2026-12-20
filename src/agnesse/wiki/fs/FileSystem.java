@@ -23,6 +23,8 @@ public interface FileSystem {
 
   long lastModified(File file);
 
+  long length(File file);
+
   void rename(File file, File originalFile) throws IOException;
 
   boolean isDirectory(File file);
