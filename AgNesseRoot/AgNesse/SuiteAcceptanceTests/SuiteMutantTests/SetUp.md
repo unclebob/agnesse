@@ -15,3 +15,4 @@
 | --- |
 | page driver |
 | echo fixture |
+| result view |
