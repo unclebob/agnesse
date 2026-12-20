@@ -49,7 +49,11 @@ A suite can define classpath entries, `COMMAND_PATTERN`, and `SLIM_PORT`. Child 
 
 ### Test pages and test-adjunct pages
 
-`"type": "test"` is a test. `"type": "test-adjunct"` is included into a test. The adjunct names are `SetUp`, `TearDown`, `SuiteSetUp`, `SuiteTearDown`, and `ScenarioLibrary`. Their tables are Slim tables. Requesting `?test` on a test-adjunct page is an error. MCP lists those pages and does not run them on their own.
+`"type": "test"` is a test. `"type": "mutant"` is a mutation-testing page. It runs as a test, on its own and in a suite, with the same `SetUp`, `TearDown`, and `ScenarioLibrary` pages. `"type": "test-adjunct"` is included into a test. The adjunct names are `SetUp`, `TearDown`, `SuiteSetUp`, `SuiteTearDown`, and `ScenarioLibrary`. Their tables are Slim tables. Requesting `?test` on a test-adjunct page is an error. MCP lists those pages and does not run them on their own.
+
+### Mutant pages
+
+A mutant page inverts the page outcome. If an assertion fails, the mutant is killed: that is a pass, and the overall result is a lighter green. If every assertion passes, the mutant survived: that is a fail, and the overall result is a lighter red. Cells keep their normal pass and fail colors, so the assertion that killed the mutant is still red. A mutant with no assertions survives. An exception stays an error. In a suite, a killed mutant counts as a right page and a surviving mutant counts as a wrong page. The command-line exit code counts surviving mutants and does not count killed mutants.
 
 Composition:
 
@@ -91,7 +95,7 @@ A page file starts with a JSON object. Saving the page writes that object from t
 }
 ```
 
-`type` is `test`, `suite`, `static`, or `test-adjunct`. `tags` is an array of strings. `help` is a string. `prune` skips the page and its children when a parent suite runs. Unknown keys are an error.
+`type` is `test`, `mutant`, `suite`, `static`, or `test-adjunct`. `tags` is an array of strings. `help` is a string. `prune` skips the page and its children when a parent suite runs. Unknown keys are an error.
 
 ### Every test page must pass on its own
 
@@ -646,7 +650,7 @@ Open `http://127.0.0.1:8001/`. `FrontPage` links to the user guide and the accep
 java -jar build/libs/agnesse-*-standalone.jar -c AgNesse.SuiteAcceptanceTests?suite -b results.json
 ```
 
-The document has `"schemaVersion": 1`. A page that passed has `"status": "pass"`. The same run writes `.agnesse/last-failures.json` beside the wiki root. `--rerun-failures` points at that file, or at a full results document, and runs only the failed pages.
+The document has `"schemaVersion": 1`. A page that passed has `"status": "pass"`. A killed mutant has `"status": "killed"`. A surviving mutant has `"status": "survived"`. The same run writes `.agnesse/last-failures.json` beside the wiki root. `--rerun-failures` points at that file, or at a full results document, and runs only the failed pages.
 
 When `-c` is used and the port is left unset, the run uses port 9123. The wiki's port default is 80.
 
@@ -724,6 +728,7 @@ The in-wiki guide is `AgNesseRoot/AgNesse/UserGuide.md`, wiki path [`AgNesse.Use
 | [Mcp](AgNesseRoot/AgNesse/SuiteAcceptanceTests/SuiteUserGuide/Mcp.md) | `-mcp` |
 | [JsonErrors](AgNesseRoot/AgNesse/SuiteAcceptanceTests/SuiteUserGuide/JsonErrors.md) | JSON error objects |
 | [RenameSource](AgNesseRoot/AgNesse/SuiteAcceptanceTests/SuiteUserGuide/RenameSource.md) | rename and `path` blocks |
+| [Mutant](AgNesseRoot/AgNesse/SuiteAcceptanceTests/SuiteUserGuide/Mutant.md) | mutant pages for mutation testing |
 
 Worked samples that are not the guide itself live under [`AgNesseSamples`](AgNesseRoot/AgNesseSamples.md).
 

@@ -67,3 +67,7 @@ include SuiteAcceptanceTests.SuiteUserGuide.JsonErrors
 ```agnesse
 include SuiteAcceptanceTests.SuiteUserGuide.RenameSource
 ```
+
+```agnesse
+include SuiteAcceptanceTests.SuiteUserGuide.Mutant
+```

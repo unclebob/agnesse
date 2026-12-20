@@ -39,6 +39,7 @@
 | ensure | content contains | Front Matter ▸ |
 | ensure | content contains | "type": null |
 | ensure | content contains | pageType_Default |
+| ensure | content contains | pageType_Mutant |
 | ensure | content contains | pageType_test-adjunct |
 | ensure | content contains | var adjunctNames = ['SetUp', 'TearDown', 'SuiteSetUp', 'SuiteTearDown', 'ScenarioLibrary']; |
 | check | request page | FrontMatterParent?new&pageType=Test | 200 |

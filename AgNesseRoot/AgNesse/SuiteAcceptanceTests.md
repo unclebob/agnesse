@@ -14,6 +14,7 @@
 | >SuiteResponderTests | *Specify the behavior of the responders.* |
 | >SuiteSlimTests | *Slim Specific Tests* |
 | >SuiteUserGuide | *The user guide. Each example is a test.* |
+| >SuiteMutantTests | *Mutation testing pages.* |
 
 ## *Classpaths*
 ```agnesse

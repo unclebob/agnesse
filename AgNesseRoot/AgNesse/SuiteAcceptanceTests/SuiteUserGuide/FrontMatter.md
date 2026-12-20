@@ -6,7 +6,7 @@
 }
 # Front matter
 
-A page file starts with a JSON object. `type` is `test`, `suite`, `static`, or `test-adjunct`. `tags` is an array of strings. Saving the page writes that object from the page properties.
+A page file starts with a JSON object. `type` is `test`, `mutant`, `suite`, `static`, or `test-adjunct`. `tags` is an array of strings. Saving the page writes that object from the page properties.
 
 A test-adjunct page is included into a test (`SetUp`, `TearDown`, `SuiteSetUp`, `SuiteTearDown`, or `ScenarioLibrary`): its tables are Slim tables, and requesting `?test` on it is an error.
 
