@@ -863,6 +863,11 @@ public class MarkdownPageTest {
       }
 
       @Override
+      public long length(File file) {
+        return inner.length(file);
+      }
+
+      @Override
       public void rename(File file, File originalFile) {
         inner.rename(file, originalFile);
       }

@@ -12,7 +12,9 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 /**
  * The Slim documents of one test, each parsed on its own. An unclosed fence
@@ -54,7 +56,14 @@ public final class SlimSources {
     }
   }
 
-  private static final ConcurrentHashMap<String, Document> DOCUMENTS = new ConcurrentHashMap<>();
+  private static final int DOCUMENT_CACHE_SIZE = 256;
+  private static final Map<String, Document> DOCUMENTS = Collections.synchronizedMap(
+    new LinkedHashMap<>(16, 0.75f, true) {
+      @Override
+      protected boolean removeEldestEntry(Map.Entry<String, Document> eldest) {
+        return size() > DOCUMENT_CACHE_SIZE;
+      }
+    });
 
   private final List<Item> items = new ArrayList<>();
 
@@ -107,7 +116,7 @@ public final class SlimSources {
 
   private void read(MarkdownPage page, WikiPage context, boolean tearDown, Set<String> seen) {
     String expanded = page.expandedForSlim(context);
-    Document document = DOCUMENTS.computeIfAbsent(expanded, SlimSources::parse);
+    Document document = document(expanded);
     replay(document, page, context, tearDown, seen);
   }
 
@@ -128,6 +137,18 @@ public final class SlimSources {
       } else if (step.error != null) {
         items.add(Item.error(step.error.replace("{page}", origin)));
       }
+    }
+  }
+
+  private static Document document(String expanded) {
+    synchronized (DOCUMENTS) {
+      Document cached = DOCUMENTS.get(expanded);
+      if (cached != null) {
+        return cached;
+      }
+      Document parsed = parse(expanded);
+      DOCUMENTS.put(expanded, parsed);
+      return parsed;
     }
   }
 

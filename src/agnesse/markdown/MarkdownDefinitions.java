@@ -9,22 +9,19 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Defines and includes on one page body. The CommonMark parse is kept by
- * content so a later lookup of the same text does not parse again.
+ * Defines and includes on one page body. The page keeps the parse until its
+ * file metadata changes.
  */
 final class MarkdownDefinitions {
-  private static final ConcurrentHashMap<String, Parsed> PARSED = new ConcurrentHashMap<>();
   private static final ThreadLocal<Parser> PARSER = ThreadLocal.withInitial(() -> Parser.builder().build());
 
   private MarkdownDefinitions() {
   }
 
   static Parsed of(String content) {
-    String text = content == null ? "" : content;
-    return PARSED.computeIfAbsent(text, MarkdownDefinitions::parse);
+    return parse(content == null ? "" : content);
   }
 
   private static Parsed parse(String content) {

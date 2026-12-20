@@ -70,6 +70,11 @@ public class DiskFileSystem implements FileSystem {
   }
 
   @Override
+  public long length(File file) {
+    return file.exists() ? file.length() : 0;
+  }
+
+  @Override
   public void rename(File file, File originalFile) throws IOException {
     if (!originalFile.renameTo(file)) {
       throw new IOException("file rename failed: " + originalFile.getAbsolutePath());

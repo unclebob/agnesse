@@ -56,9 +56,12 @@ public class MarkdownPage extends BaseWikiPage implements FileBasedWikiPage {
   private final VariableSource variableSource;
   private final WikiPageFactory pages;
   private PageData pageData;
-  private String loadedFile;
+  private long loadedModified = Long.MIN_VALUE;
+  private long loadedLength = Long.MIN_VALUE;
+  private boolean loadedExists;
+  private MarkdownDefinitions.Parsed parsed;
   private Map<String, String> cachedDefined;
-  private String cachedDefinedStamp;
+  private List<IncludeStamp> includedStamps = List.of();
   private String renderingName;
 
   public MarkdownPage(File path, String name, WikiPage parent, FileSystem fileSystem, WikiFiles versions,
@@ -127,14 +130,31 @@ public class MarkdownPage extends BaseWikiPage implements FileBasedWikiPage {
 
   @Override
   public PageData getData() {
-    String file = readFile();
-    if (pageData == null || !file.equals(loadedFile)) {
-      loadedFile = file;
-      pageData = load(file);
+    if (stale()) {
+      pageData = load(readFile());
+      rememberFile();
+      parsed = null;
       cachedDefined = null;
-      cachedDefinedStamp = null;
+      includedStamps = List.of();
     }
     return new PageData(pageData);
+  }
+
+  private boolean stale() {
+    boolean exists = fileSystem.exists(path);
+    if (pageData == null || exists != loadedExists) {
+      return true;
+    }
+    if (!exists) {
+      return false;
+    }
+    return fileSystem.lastModified(path) != loadedModified || fileSystem.length(path) != loadedLength;
+  }
+
+  private void rememberFile() {
+    loadedExists = fileSystem.exists(path);
+    loadedModified = loadedExists ? fileSystem.lastModified(path) : Long.MIN_VALUE;
+    loadedLength = loadedExists ? fileSystem.length(path) : Long.MIN_VALUE;
   }
 
   @Override public Collection<VersionInfo> getVersions() { return Collections.emptyList(); }
@@ -313,9 +333,12 @@ public class MarkdownPage extends BaseWikiPage implements FileBasedWikiPage {
   @Override
   public VersionInfo commit(PageData data) {
     pageData = null;
-    loadedFile = null;
+    loadedModified = Long.MIN_VALUE;
+    loadedLength = Long.MIN_VALUE;
+    loadedExists = false;
+    parsed = null;
     cachedDefined = null;
-    cachedDefinedStamp = null;
+    includedStamps = List.of();
     try {
       return versions.makeVersion(new MarkdownFile(data));
     } catch (IOException e) {
@@ -346,40 +369,37 @@ public class MarkdownPage extends BaseWikiPage implements FileBasedWikiPage {
   }
 
   private Optional<String> defined(String name) {
-    return Optional.ofNullable(definedVariables().get(name));
+    return Optional.ofNullable(cachedDefines().get(name));
   }
 
   public Map<String, String> definedVariables() {
-    String stamp = definedStamp(this, new HashSet<>());
-    if (cachedDefined != null && stamp.equals(cachedDefinedStamp)) {
-      return new LinkedHashMap<>(cachedDefined);
+    return new LinkedHashMap<>(cachedDefines());
+  }
+
+  private Map<String, String> cachedDefines() {
+    getData();
+    if (cachedDefined != null && includesFresh()) {
+      return cachedDefined;
     }
     Map<String, String> values = new LinkedHashMap<>();
-    collectDefined(this, values, new HashSet<>());
+    List<IncludeStamp> stamps = new ArrayList<>();
+    collectDefined(this, values, new HashSet<>(), stamps);
     cachedDefined = values;
-    cachedDefinedStamp = stamp;
-    return new LinkedHashMap<>(values);
+    includedStamps = List.copyOf(stamps);
+    return cachedDefined;
   }
 
-  private static String definedStamp(WikiPage page, Set<WikiPage> seen) {
-    if (!(page instanceof MarkdownPage markdown) || !seen.add(page)) {
-      return "";
-    }
-    StringBuilder stamp = new StringBuilder(markdown.getData().getContent()).append('\0');
-    for (String name : markdown.parsed().includes()) {
-      WikiPagePath path = PathParser.parse(name.trim());
-      if (path == null) {
-        continue;
-      }
-      WikiPage included = page.getPageCrawler().getSiblingPage(path);
-      if (included != null) {
-        stamp.append(definedStamp(included, seen));
+  private boolean includesFresh() {
+    for (IncludeStamp stamp : includedStamps) {
+      if (!stamp.fresh(fileSystem)) {
+        return false;
       }
     }
-    return stamp.toString();
+    return true;
   }
 
-  private static void collectDefined(WikiPage page, Map<String, String> values, Set<WikiPage> seen) {
+  private static void collectDefined(WikiPage page, Map<String, String> values, Set<WikiPage> seen,
+                                     List<IncludeStamp> stamps) {
     if (!(page instanceof MarkdownPage markdown) || !seen.add(page)) {
       return;
     }
@@ -390,14 +410,19 @@ public class MarkdownPage extends BaseWikiPage implements FileBasedWikiPage {
         continue;
       }
       WikiPage included = page.getPageCrawler().getSiblingPage(path);
-      if (included != null) {
-        collectDefined(included, values, seen);
+      if (included instanceof MarkdownPage includedMarkdown) {
+        stamps.add(IncludeStamp.of(includedMarkdown));
+        collectDefined(included, values, seen, stamps);
       }
     }
   }
 
   private MarkdownDefinitions.Parsed parsed() {
-    return MarkdownDefinitions.of(getData().getContent());
+    getData();
+    if (parsed == null) {
+      parsed = MarkdownDefinitions.of(pageData.getContent());
+    }
+    return parsed;
   }
 
   private Map<String, String> defines() {
@@ -517,6 +542,36 @@ public class MarkdownPage extends BaseWikiPage implements FileBasedWikiPage {
     @Override
     public Date getLastModificationTime() {
       return data.getProperties().getLastModificationTime();
+    }
+  }
+
+  private static final class IncludeStamp {
+    private final File path;
+    private final long modified;
+    private final long length;
+    private final boolean exists;
+
+    private IncludeStamp(File path, long modified, long length, boolean exists) {
+      this.path = path;
+      this.modified = modified;
+      this.length = length;
+      this.exists = exists;
+    }
+
+    static IncludeStamp of(MarkdownPage page) {
+      page.getData();
+      return new IncludeStamp(page.path, page.loadedModified, page.loadedLength, page.loadedExists);
+    }
+
+    boolean fresh(FileSystem fileSystem) {
+      boolean now = fileSystem.exists(path);
+      if (now != exists) {
+        return false;
+      }
+      if (!now) {
+        return true;
+      }
+      return fileSystem.lastModified(path) == modified && fileSystem.length(path) == length;
     }
   }
 }
