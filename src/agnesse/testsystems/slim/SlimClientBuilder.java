@@ -9,6 +9,8 @@ import org.apache.commons.lang3.ArrayUtils;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.ServerSocket;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static agnesse.slim.SlimPipeSocket.STDERR_PREFIX;
@@ -24,6 +26,7 @@ public class SlimClientBuilder extends ClientBuilder<SlimCommandRunningClient> {
   public static final int SLIM_USE_PIPE_PORT = 1;
 
   private static final AtomicInteger slimPortOffset = new AtomicInteger(0);
+  private static final Set<Integer> leasedPorts = ConcurrentHashMap.newKeySet();
 
   private int slimPort;
 
@@ -34,6 +37,7 @@ public class SlimClientBuilder extends ClientBuilder<SlimCommandRunningClient> {
 
   @Override
   public SlimCommandRunningClient build() {
+    slimPort = leasePort(slimPort);
     CommandRunner commandRunner = determineCommandRunner();
 
     return new SlimCommandRunningClient(commandRunner, determineSlimHost(),
@@ -178,6 +182,40 @@ public class SlimClientBuilder extends ClientBuilder<SlimCommandRunningClient> {
 
   public static void clearSlimPortOffset() {
     slimPortOffset.set(0);
+    leasedPorts.clear();
+  }
+
+  public static void releasePort(int port) {
+    if (port != SLIM_USE_PIPE_PORT) {
+      leasedPorts.remove(port);
+    }
+  }
+
+  private int leasePort(int preferred) {
+    if (preferred == SLIM_USE_PIPE_PORT) {
+      return preferred;
+    }
+    synchronized (SlimClientBuilder.class) {
+      if (leasedPorts.add(preferred)) {
+        return preferred;
+      }
+      int base = getSlimPortBase();
+      int poolSize = Math.max(1, getSlimPortPoolSize());
+      if (base > SLIM_USE_PIPE_PORT) {
+        for (int i = 0; i < poolSize; i++) {
+          int candidate = base + i;
+          if (leasedPorts.add(candidate)) {
+            return candidate;
+          }
+        }
+      }
+      int free = findFreePort();
+      if (free > 0) {
+        leasedPorts.add(free);
+        return free;
+      }
+      return preferred;
+    }
   }
 
   private int getSlimPortBase() {

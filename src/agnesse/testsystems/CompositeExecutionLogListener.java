@@ -7,40 +7,40 @@ public class CompositeExecutionLogListener implements ExecutionLogListener {
 
   private final List<ExecutionLogListener> listeners = new LinkedList<>();
 
-  public final void addExecutionLogListener(ExecutionLogListener listener) {
+  public final synchronized void addExecutionLogListener(ExecutionLogListener listener) {
     listeners.add(listener);
   }
 
-  protected final List<ExecutionLogListener> listeners() {
-    return listeners;
+  public final synchronized List<ExecutionLogListener> listeners() {
+    return List.copyOf(listeners);
   }
 
   @Override
-  public void commandStarted(ExecutionContext context) {
+  public synchronized void commandStarted(ExecutionContext context) {
     for (ExecutionLogListener listener : listeners)
       listener.commandStarted(context);
   }
 
   @Override
-  public void stdOut(String output) {
+  public synchronized void stdOut(String output) {
     for (ExecutionLogListener listener : listeners)
       listener.stdOut(output);
   }
 
   @Override
-  public void stdErr(String output) {
+  public synchronized void stdErr(String output) {
     for (ExecutionLogListener listener : listeners)
       listener.stdErr(output);
   }
 
   @Override
-  public void exitCode(int exitCode) {
+  public synchronized void exitCode(int exitCode) {
     for (ExecutionLogListener listener : listeners)
       listener.exitCode(exitCode);
   }
 
   @Override
-  public void exceptionOccurred(Throwable e) {
+  public synchronized void exceptionOccurred(Throwable e) {
     for (ExecutionLogListener listener : listeners)
       listener.exceptionOccurred(e);
   }

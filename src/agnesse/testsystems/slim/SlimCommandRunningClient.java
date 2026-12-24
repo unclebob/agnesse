@@ -92,6 +92,7 @@ public class SlimCommandRunningClient implements SlimClient {
     FileUtil.close(reader);
     FileUtil.close(writer);
     FileUtil.close(client);
+    SlimClientBuilder.releasePort(port);
   }
 
   @Override
@@ -205,6 +206,7 @@ public class SlimCommandRunningClient implements SlimClient {
       FileUtil.close(reader);
       FileUtil.close(writer);
       FileUtil.close(client);
+      SlimClientBuilder.releasePort(port);
     }
   }
 

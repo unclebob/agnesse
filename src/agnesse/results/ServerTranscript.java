@@ -17,49 +17,62 @@ import java.util.List;
  */
 final class ServerTranscript {
   private final List<ServerLog> servers = new ArrayList<>();
-  private final Deque<ServerLog> nested = new ArrayDeque<>();
-  private final StringBuilder stdout = new StringBuilder();
-  private final StringBuilder stderr = new StringBuilder();
   private ServerLog active;
 
-  void commandStarted(String name, String command) {
+  synchronized void commandStarted(String name, String command) {
     active = open(name, command);
-    nested.clear();
   }
 
-  void stdOut(String output) {
-    append(stdout, output, true);
+  synchronized ServerLog start(String name, String command) {
+    return open(name, command);
   }
 
-  void stdErr(String output) {
-    append(stderr, output, false);
+  synchronized void stdOut(String output) {
+    append(active(), output, true);
   }
 
-  private void append(StringBuilder buffer, String output, boolean fromOut) {
-    buffer.append(output);
-    drain(buffer, fromOut);
+  synchronized void stdErr(String output) {
+    append(active(), output, false);
   }
 
-  void exitCode(int exitCode) {
+  synchronized void stdOut(ServerLog server, String output) {
+    append(server, output, true);
+  }
+
+  synchronized void stdErr(ServerLog server, String output) {
+    append(server, output, false);
+  }
+
+  synchronized void exitCode(int exitCode) {
     active().exitCode = exitCode;
   }
 
-  void exception(Throwable error, SlimFailure launchFailure) {
-    ServerLog server = target();
-    server.exceptions.add(error.toString());
+  synchronized void exitCode(ServerLog server, int exitCode) {
+    server.exitCode = exitCode;
+  }
+
+  synchronized void exception(Throwable error, SlimFailure launchFailure) {
+    exception(target(active()), error, launchFailure);
+  }
+
+  synchronized void exception(ServerLog server, Throwable error, SlimFailure launchFailure) {
+    ServerLog target = target(server);
+    target.exceptions.add(error.toString());
     if (launchFailure != null) {
-      server.launchFailure = launchFailure;
+      target.launchFailure = launchFailure;
     }
   }
 
-  void flush() {
-    drain(stdout, true);
-    drain(stderr, false);
-    keepRemainder(stdout, true);
-    keepRemainder(stderr, false);
+  synchronized void flush() {
+    for (ServerLog server : servers) {
+      drain(server, true);
+      drain(server, false);
+      keepRemainder(server, true);
+      keepRemainder(server, false);
+    }
   }
 
-  List<JSONObject> toJson() {
+  synchronized List<JSONObject> toJson() {
     List<JSONObject> json = new ArrayList<>();
     for (ServerLog server : servers) {
       json.add(server.json());
@@ -67,63 +80,71 @@ final class ServerTranscript {
     return json;
   }
 
-  private void drain(StringBuilder buffer, boolean fromOut) {
+  private void append(ServerLog server, String output, boolean fromOut) {
+    StringBuilder buffer = fromOut ? server.pendingOut : server.pendingErr;
+    buffer.append(output);
+    drain(server, fromOut);
+  }
+
+  private void drain(ServerLog server, boolean fromOut) {
+    StringBuilder buffer = fromOut ? server.pendingOut : server.pendingErr;
     int end = buffer.indexOf("\n");
     while (end >= 0) {
       String line = buffer.substring(0, end);
       buffer.delete(0, end + 1);
-      accept(line, fromOut);
+      accept(server, line, fromOut);
       end = buffer.indexOf("\n");
     }
   }
 
-  private void keepRemainder(StringBuilder buffer, boolean fromOut) {
+  private void keepRemainder(ServerLog server, boolean fromOut) {
+    StringBuilder buffer = fromOut ? server.pendingOut : server.pendingErr;
     if (buffer.length() == 0) {
       return;
     }
-    accept(buffer.toString(), fromOut);
+    accept(server, buffer.toString(), fromOut);
     buffer.setLength(0);
   }
 
-  private void accept(String line, boolean fromOut) {
-    if (fromOut && frame(line)) {
+  private void accept(ServerLog server, String line, boolean fromOut) {
+    if (fromOut && frame(server, line)) {
       return;
     }
-    StringBuilder sink = fromOut ? active().stdout : active().stderr;
+    StringBuilder sink = fromOut ? server.stdout : server.stderr;
     sink.append(line);
     sink.append('\n');
   }
 
-  private boolean frame(String line) {
+  private boolean frame(ServerLog server, String line) {
     if (!line.contains("\"agnesseLog\"")) {
       return false;
     }
     try {
-      apply(new JSONObject(line));
+      apply(server, new JSONObject(line));
       return true;
     } catch (JSONException ignored) {
       return false;
     }
   }
 
-  private void apply(JSONObject frame) {
+  private void apply(ServerLog server, JSONObject frame) {
     switch (frame.getString("agnesseLog")) {
-      case "start" -> nested.push(open(frame.optString("name"), frame.optString("command")));
-      case "stdout" -> target().stdout.append(frame.optString("text"));
-      case "stderr" -> target().stderr.append(frame.optString("text"));
-      case "exit" -> exitNested(frame.optInt("code"));
-      case "exception" -> target().exceptions.add(frame.optString("text"));
+      case "start" -> server.nested.push(open(frame.optString("name"), frame.optString("command")));
+      case "stdout" -> target(server).stdout.append(frame.optString("text"));
+      case "stderr" -> target(server).stderr.append(frame.optString("text"));
+      case "exit" -> exitNested(server, frame.optInt("code"));
+      case "exception" -> target(server).exceptions.add(frame.optString("text"));
       default -> { }
     }
   }
 
-  private void exitNested(int code) {
-    ServerLog server = nested.isEmpty() ? active() : nested.pop();
-    server.exitCode = code;
+  private void exitNested(ServerLog server, int code) {
+    ServerLog nested = server.nested.isEmpty() ? server : server.nested.pop();
+    nested.exitCode = code;
   }
 
-  private ServerLog target() {
-    return nested.isEmpty() ? active() : nested.peek();
+  private ServerLog target(ServerLog server) {
+    return server.nested.isEmpty() ? server : server.nested.peek();
   }
 
   private ServerLog active() {
@@ -140,11 +161,14 @@ final class ServerTranscript {
     return server;
   }
 
-  private static final class ServerLog {
+  static final class ServerLog {
     private final String name;
     private final StringBuilder command = new StringBuilder();
     private final StringBuilder stdout = new StringBuilder();
     private final StringBuilder stderr = new StringBuilder();
+    private final StringBuilder pendingOut = new StringBuilder();
+    private final StringBuilder pendingErr = new StringBuilder();
+    private final Deque<ServerLog> nested = new ArrayDeque<>();
     private final List<String> exceptions = new ArrayList<>();
     private Integer exitCode;
     private SlimFailure launchFailure;

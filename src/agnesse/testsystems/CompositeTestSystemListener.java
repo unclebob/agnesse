@@ -11,52 +11,52 @@ public class CompositeTestSystemListener implements TestSystemListener {
 
   private final List<TestSystemListener> listeners = new LinkedList<>();
 
-  public final void addTestSystemListener(TestSystemListener listener) {
+  public final synchronized void addTestSystemListener(TestSystemListener listener) {
     listeners.add(listener);
   }
 
-  public final List<TestSystemListener> listeners() {
-    return listeners;
+  public final synchronized List<TestSystemListener> listeners() {
+    return List.copyOf(listeners);
   }
 
   @Override
-  public void testSystemStarted(final TestSystem testSystem) {
+  public synchronized void testSystemStarted(final TestSystem testSystem) {
     for (TestSystemListener listener : listeners)
       listener.testSystemStarted(testSystem);
   }
 
   @Override
-  public void testOutputChunk(final TestPage testPage, final String output) {
+  public synchronized void testOutputChunk(final TestPage testPage, final String output) {
     for (TestSystemListener listener : listeners)
       listener.testOutputChunk(testPage, output);
   }
 
   @Override
-  public void testStarted(final TestPage testPage) {
+  public synchronized void testStarted(final TestPage testPage) {
     for (TestSystemListener listener : listeners)
       listener.testStarted(testPage);
   }
 
   @Override
-  public void testComplete(final TestPage testPage, final TestSummary testSummary) {
+  public synchronized void testComplete(final TestPage testPage, final TestSummary testSummary) {
     for (TestSystemListener listener : listeners)
       listener.testComplete(testPage, testSummary);
   }
 
   @Override
-  public void testSystemStopped(final TestSystem testSystem, final Throwable cause) {
+  public synchronized void testSystemStopped(final TestSystem testSystem, final Throwable cause) {
     for (TestSystemListener listener : listeners)
       listener.testSystemStopped(testSystem, cause);
   }
 
   @Override
-  public void testAssertionVerified(Assertion assertion, TestResult testResult) {
+  public synchronized void testAssertionVerified(Assertion assertion, TestResult testResult) {
     for (TestSystemListener listener : listeners)
       listener.testAssertionVerified(assertion, testResult);
   }
 
   @Override
-  public void testExceptionOccurred(Assertion assertion, ExceptionResult exceptionResult) {
+  public synchronized void testExceptionOccurred(Assertion assertion, ExceptionResult exceptionResult) {
     for (TestSystemListener listener : listeners)
       listener.testExceptionOccurred(assertion, exceptionResult);
   }

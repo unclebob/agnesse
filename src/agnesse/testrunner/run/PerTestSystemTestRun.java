@@ -10,21 +10,33 @@ import java.util.List;
 
 public class PerTestSystemTestRun implements TestRun {
   private final PagesByTestSystem pagesByTestSystem;
-  private TestSystem testSystem;
+  private final boolean announceTotal;
+  private volatile TestSystem testSystem;
   private RunCoordinator coordinator;
 
   public PerTestSystemTestRun(List<WikiPage> pages) {
-    this(new PagesByTestSystem(pages));
+    this(new PagesByTestSystem(pages), true);
+  }
+
+  public PerTestSystemTestRun(List<WikiPage> pages, boolean announceTotal) {
+    this(new PagesByTestSystem(pages), announceTotal);
   }
 
   public PerTestSystemTestRun(PagesByTestSystem pagesByTestSystem) {
+    this(pagesByTestSystem, true);
+  }
+
+  public PerTestSystemTestRun(PagesByTestSystem pagesByTestSystem, boolean announceTotal) {
     this.pagesByTestSystem = pagesByTestSystem;
+    this.announceTotal = announceTotal;
   }
 
   @Override
   public void executeTestPages(RunCoordinator coordinator) throws TestExecutionException {
     this.coordinator = coordinator;
-    coordinator.announceTotalTestsToRun(pagesByTestSystem.totalTestsToRun());
+    if (announceTotal) {
+      coordinator.announceTotalTestsToRun(pagesByTestSystem.totalTestsToRun());
+    }
 
     for (WikiPageIdentity identity : pagesByTestSystem.identities()) {
       startTestSystemAndExecutePages(identity, pagesByTestSystem.testPagesForIdentity(identity));
