@@ -497,6 +497,9 @@ public class MarkdownPage extends BaseWikiPage implements FileBasedWikiPage {
     if (matter.user() != null) {
       properties.set(WikiPageProperty.LAST_MODIFYING_USER, matter.user());
     }
+    if (matter.parallelAttribute() != null) {
+      properties.set(WikiPageProperty.PARALLEL, matter.parallelAttribute());
+    }
     return properties;
   }
 
@@ -530,7 +533,7 @@ public class MarkdownPage extends BaseWikiPage implements FileBasedWikiPage {
         ? data.getFrontMatterPrefix() + body
         : FrontMatter.write(FrontMatter.typeFrom(data), FrontMatter.tagsFrom(data), data.getAttribute(WikiPageProperty.HELP),
           data.hasAttribute(WikiPageProperty.PRUNE), data.getAttribute(WikiPageProperty.LAST_MODIFYING_USER),
-          data.getContent());
+          data.getAttribute(WikiPageProperty.PARALLEL), data.getContent());
       return new ByteArrayInputStream(text.getBytes(StandardCharsets.UTF_8));
     }
 

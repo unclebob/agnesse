@@ -17,7 +17,7 @@ import java.util.Set;
  * the object's closing brace, with one leading newline removed.
  */
 public final class FrontMatter {
-  private static final Set<String> KEYS = Set.of("type", "tags", "help", "prune", "user");
+  private static final Set<String> KEYS = Set.of("type", "tags", "help", "prune", "user", "parallel");
   private static final List<String> TYPES = Arrays.stream(PageType.values()).map(PageType::frontMatter).toList();
 
   private final boolean present;
@@ -26,16 +26,21 @@ public final class FrontMatter {
   private final String help;
   private final boolean prune;
   private final String user;
+  private final boolean parallel;
+  private final Integer cores;
   private final String body;
   private final String prefix;
 
-  private FrontMatter(boolean present, String type, List<String> tags, String help, boolean prune, String user, String body, String prefix) {
+  private FrontMatter(boolean present, String type, List<String> tags, String help, boolean prune, String user,
+                      boolean parallel, Integer cores, String body, String prefix) {
     this.present = present;
     this.type = type;
     this.tags = tags;
     this.help = help;
     this.prune = prune;
     this.user = user;
+    this.parallel = parallel;
+    this.cores = cores;
     this.body = body;
     this.prefix = prefix;
   }
@@ -46,10 +51,12 @@ public final class FrontMatter {
     if (inBody.present()) {
       return inBody;
     }
+    Parallel parallel = parallelFrom(data);
     return new FrontMatter(true, typeFrom(data), tagsFrom(data),
       data.getAttribute(WikiPageProperty.HELP),
       data.hasAttribute(WikiPageProperty.PRUNE),
       data.getAttribute(WikiPageProperty.LAST_MODIFYING_USER),
+      parallel.enabled, parallel.cores,
       content, "");
   }
 
@@ -66,7 +73,9 @@ public final class FrontMatter {
       rest = rest.substring(1);
     }
     JSONObject json = object(text.substring(start, end + 1));
-    return new FrontMatter(true, typeOf(json), tagsOf(json), helpOf(json), pruneOf(json), userOf(json), rest, prefix);
+    Parallel parallel = parallelOf(json);
+    return new FrontMatter(true, typeOf(json), tagsOf(json), helpOf(json), pruneOf(json), userOf(json),
+      parallel.enabled, parallel.cores, rest, prefix);
   }
 
   /** The JSON an editor submitted. Blank clears the front matter. Anything else must be an object. */
@@ -115,6 +124,7 @@ public final class FrontMatter {
       data.removeAttribute(WikiPageProperty.PRUNE);
     }
     data.setOrRemoveAttribute(WikiPageProperty.LAST_MODIFYING_USER, matter.user());
+    data.setOrRemoveAttribute(WikiPageProperty.PARALLEL, matter.parallelAttribute());
   }
 
   public static String defaultJson(String pageType) {
@@ -144,6 +154,10 @@ public final class FrontMatter {
   }
 
   public static String write(String type, List<String> tags, String help, boolean prune, String user, String body) {
+    return write(type, tags, help, prune, user, null, body);
+  }
+
+  public static String write(String type, List<String> tags, String help, boolean prune, String user, String parallel, String body) {
     StringBuilder json = new StringBuilder();
     json.append("{\n");
     json.append("  \"type\": ").append(type == null ? "null" : JSONObject.quote(type)).append(",\n");
@@ -152,6 +166,9 @@ public final class FrontMatter {
     json.append("  \"prune\": ").append(prune);
     if (user != null) {
       json.append(",\n  \"user\": ").append(JSONObject.quote(user));
+    }
+    if (parallel != null && !parallel.isBlank() && !"false".equals(parallel)) {
+      json.append(",\n  \"parallel\": ").append(parallelJson(parallel));
     }
     json.append("\n");
     json.append("}\n");
@@ -185,6 +202,21 @@ public final class FrontMatter {
     return user;
   }
 
+  public boolean parallel() {
+    return parallel;
+  }
+
+  public Integer cores() {
+    return cores;
+  }
+
+  public String parallelAttribute() {
+    if (!parallel) {
+      return null;
+    }
+    return cores == null ? "true" : cores.toString();
+  }
+
   public String body() {
     return body;
   }
@@ -209,7 +241,7 @@ public final class FrontMatter {
   }
 
   private static FrontMatter absent(String text) {
-    return new FrontMatter(false, null, List.of(), null, false, null, text, "");
+    return new FrontMatter(false, null, List.of(), null, false, null, false, null, text, "");
   }
 
   private static int indexOfObject(String text) {
@@ -328,6 +360,56 @@ public final class FrontMatter {
 
   private static boolean pruneOf(JSONObject json) {
     return value(json, "prune", Boolean.class, false, "front matter prune must be a boolean");
+  }
+
+  private static Parallel parallelOf(JSONObject json) {
+    if (json.isNull("parallel")) {
+      return Parallel.SEQUENTIAL;
+    }
+    Object found = json.get("parallel");
+    if (found instanceof Boolean enabled) {
+      return enabled ? Parallel.UNBOUNDED : Parallel.SEQUENTIAL;
+    }
+    if (found instanceof Number number) {
+      int cores = coresOf(number);
+      return new Parallel(true, cores);
+    }
+    throw new IllegalArgumentException("front matter parallel must be a boolean or a positive integer");
+  }
+
+  private static int coresOf(Number number) {
+    double value = number.doubleValue();
+    if (value != Math.rint(value) || value < 1 || value > Integer.MAX_VALUE) {
+      throw new IllegalArgumentException("front matter parallel core limit must be a positive integer");
+    }
+    return (int) value;
+  }
+
+  private static Parallel parallelFrom(PageData data) {
+    String stored = data.getAttribute(WikiPageProperty.PARALLEL);
+    if (stored == null || stored.isBlank() || "false".equals(stored)) {
+      return Parallel.SEQUENTIAL;
+    }
+    if ("true".equals(stored)) {
+      return Parallel.UNBOUNDED;
+    }
+    try {
+      return new Parallel(true, coresOf(Integer.parseInt(stored)));
+    } catch (NumberFormatException e) {
+      return Parallel.SEQUENTIAL;
+    }
+  }
+
+  private static String parallelJson(String parallel) {
+    if ("true".equals(parallel)) {
+      return "true";
+    }
+    return parallel;
+  }
+
+  private record Parallel(boolean enabled, Integer cores) {
+    static final Parallel SEQUENTIAL = new Parallel(false, null);
+    static final Parallel UNBOUNDED = new Parallel(true, null);
   }
 
   private static <T> T value(JSONObject json, String key, Class<T> type, T fallback, String message) {
