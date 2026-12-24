@@ -126,6 +126,81 @@ public class FrontMatterTest {
   }
 
   @Test
+  public void omittedParallelIsSequential() {
+    FrontMatter matter = FrontMatter.read("{ \"type\": \"suite\" }\n");
+
+    assertFalse(matter.parallel());
+    assertNull(matter.cores());
+  }
+
+  @Test
+  public void parallelFalseIsSequential() {
+    FrontMatter matter = FrontMatter.read("{ \"type\": \"suite\", \"parallel\": false }\n");
+
+    assertFalse(matter.parallel());
+    assertNull(matter.cores());
+  }
+
+  @Test
+  public void parallelTrueUsesEveryAvailableCore() {
+    FrontMatter matter = FrontMatter.read("{ \"type\": \"suite\", \"parallel\": true }\n");
+
+    assertTrue(matter.parallel());
+    assertNull(matter.cores());
+  }
+
+  @Test
+  public void parallelIntegerIsTheCoreLimit() {
+    FrontMatter matter = FrontMatter.read("{ \"type\": \"suite\", \"parallel\": 4 }\n");
+
+    assertTrue(matter.parallel());
+    assertEquals(Integer.valueOf(4), matter.cores());
+  }
+
+  @Test
+  public void parallelNullIsTheSameAsOmittingTheKey() {
+    FrontMatter matter = FrontMatter.read("{ \"type\": \"suite\", \"parallel\": null }\n");
+
+    assertFalse(matter.parallel());
+    assertNull(matter.cores());
+  }
+
+  @Test
+  public void parallelRejectsNonPositiveAndNonIntegerLimits() {
+    assertFrontMatterRejected("{ \"parallel\": 0 }\n", "parallel");
+    assertFrontMatterRejected("{ \"parallel\": -2 }\n", "parallel");
+    assertFrontMatterRejected("{ \"parallel\": 1.5 }\n", "parallel");
+    assertFrontMatterRejected("{ \"parallel\": \"4\" }\n", "parallel");
+    assertFrontMatterRejected("{ \"parallel\": \"true\" }\n", "parallel");
+  }
+
+  @Test
+  public void applyStoresParallelAndClearsItWhenOmitted() {
+    PageData suite = new PageData("body", new WikiPageProperty());
+    FrontMatter.apply(suite, FrontMatter.read("{ \"type\": \"suite\", \"parallel\": 3 }"), "SuiteChild");
+    assertEquals("3", suite.getAttribute(WikiPageProperty.PARALLEL));
+
+    FrontMatter.apply(suite, FrontMatter.read("{ \"type\": \"suite\", \"parallel\": true }"), "SuiteChild");
+    assertEquals("true", suite.getAttribute(WikiPageProperty.PARALLEL));
+
+    FrontMatter.apply(suite, FrontMatter.read("{ \"type\": \"suite\", \"parallel\": false }"), "SuiteChild");
+    assertFalse(suite.hasAttribute(WikiPageProperty.PARALLEL));
+
+    FrontMatter.apply(suite, FrontMatter.read("{ \"type\": \"suite\" }"), "SuiteChild");
+    assertFalse(suite.hasAttribute(WikiPageProperty.PARALLEL));
+  }
+
+  @Test
+  public void writeKeepsAParallelCoreLimit() {
+    String text = FrontMatter.write("suite", List.of(), null, false, null, "4", "# Suite\n");
+    FrontMatter matter = FrontMatter.read(text);
+
+    assertTrue(matter.parallel());
+    assertEquals(Integer.valueOf(4), matter.cores());
+    assertEquals("# Suite\n", matter.body());
+  }
+
+  @Test
   public void malformedJsonNamesTheProblem() {
     assertFrontMatterRejected("{ \"type\": ", "malformed JSON");
   }

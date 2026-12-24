@@ -339,6 +339,21 @@ public class MarkdownPageTest {
   }
 
   @Test
+  public void aParallelSuiteKeepsItsCoreLimitOnLoadAndSave() throws Exception {
+    fileSystem.makeFile(new File("root/SuiteParallel.md"), "{ \"type\": \"suite\", \"parallel\": 4 }\n# Suite\n");
+    WikiPage page = root.getChildPage("SuiteParallel");
+    PageData data = page.getData();
+
+    assertEquals("4", data.getAttribute(WikiPageProperty.PARALLEL));
+
+    data.setContent("# Changed\n");
+    page.commit(data);
+    FrontMatter saved = FrontMatter.read(fileSystem.getContent(new File("root/SuiteParallel.md")));
+    assertTrue(saved.parallel());
+    assertEquals(Integer.valueOf(4), saved.cores());
+  }
+
+  @Test
   public void aPrunedMarkdownPageHidesItsChildren() throws Exception {
     fileSystem.makeFile(new File("root/Pruned.md"), "{ \"prune\": true }\nsecret\n");
     fileSystem.makeFile(new File("root/Pruned/Hidden.md"), "nope\n");

@@ -28,6 +28,7 @@ public class WikiPageProperty implements Serializable {
   public static final String VERSIONS = "Versions";
   public static final String EDIT = "Edit";
   public static final String SUITES = "Suites";
+  public static final String PARALLEL = "Parallel";
 
 
   private String value;
