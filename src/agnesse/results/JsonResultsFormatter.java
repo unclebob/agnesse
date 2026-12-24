@@ -67,7 +67,7 @@ public class JsonResultsFormatter extends BaseFormatter implements TableFinished
   }
 
   @Override
-  public void tableFinished(TestPage page, MarkdownTable table) {
+  public synchronized void tableFinished(TestPage page, MarkdownTable table) {
     record(new JSONObject()
       .put("event", "table-done")
       .put("path", path(page))
@@ -77,13 +77,13 @@ public class JsonResultsFormatter extends BaseFormatter implements TableFinished
   }
 
   @Override
-  public void testStarted(TestPage testPage) {
+  public synchronized void testStarted(TestPage testPage) {
     pageStarted.put(path(testPage), clock.getAsLong());
     record(new JSONObject().put("event", "page-started").put("path", path(testPage)).put("system", system));
   }
 
   @Override
-  public void testComplete(TestPage testPage, TestSummary testSummary) {
+  public synchronized void testComplete(TestPage testPage, TestSummary testSummary) {
     String page = path(testPage);
     JSONObject counts = PageCounts.counts(blocks(page));
     boolean mutant = agnesse.testrunner.WikiTestPageUtil.isMutant(testPage);
@@ -126,25 +126,29 @@ public class JsonResultsFormatter extends BaseFormatter implements TableFinished
   @Override public synchronized void exitCode(int exitCode) { servers.exitCode(exitCode); }
 
   @Override
-  public void announceNumberTestsToRun(int testsToRun) {
+  public synchronized void announceNumberTestsToRun(int testsToRun) {
     pagesTotal = testsToRun;
     record(new JSONObject().put("event", "run-started").put("pages", pagesTotal).put("root", suiteName));
   }
 
   @Override
-  public void unableToStartTestSystem(String testSystemName, Throwable cause) {
+  public synchronized void unableToStartTestSystem(String testSystemName, Throwable cause) {
     String message = "Unable to start test system '" + testSystemName + "': " + cause;
     record(new JSONObject().put("event", "output").put("text", message));
     exceptionOccurred(cause);
   }
 
   @Override
-  public void testSystemStarted(agnesse.testsystems.TestSystem testSystem) {
+  public synchronized void testSystemStarted(agnesse.testsystems.TestSystem testSystem) {
     system = testSystem == null || testSystem.getName() == null ? "" : testSystem.getName();
   }
 
+  public ExecutionLogListener bindServer() {
+    return new BoundServerLog();
+  }
+
   @Override
-  public void testOutputChunk(TestPage testPage, String output) {
+  public synchronized void testOutputChunk(TestPage testPage, String output) {
     if (output == null || output.contains("<table") || output.contains("<details")) {
       return;
     }
@@ -166,16 +170,14 @@ public class JsonResultsFormatter extends BaseFormatter implements TableFinished
     return RunDocument.reduce(events, runId, suiteName, Instant.ofEpochMilli(startedAt).toString(), duration);
   }
 
-  public void finish() throws IOException {
+  public synchronized void finish() throws IOException {
     if (finished) {
       return;
     }
     finished = true;
-    synchronized (this) {
-      servers.flush();
-      for (JSONObject server : servers.toJson()) {
-        record(new JSONObject().put("event", "server").put("server", server));
-      }
+    servers.flush();
+    for (JSONObject server : servers.toJson()) {
+      record(new JSONObject().put("event", "server").put("server", server));
     }
     JSONObject document = document();
     if (!streamEvents) {
@@ -188,7 +190,7 @@ public class JsonResultsFormatter extends BaseFormatter implements TableFinished
   }
 
   @Override
-  public int getErrorCount() {
+  public synchronized int getErrorCount() {
     return failures;
   }
 
@@ -253,5 +255,43 @@ public class JsonResultsFormatter extends BaseFormatter implements TableFinished
 
   private static String path(TestPage page) {
     return page.getFullPath();
+  }
+
+  private final class BoundServerLog implements ExecutionLogListener {
+    private ServerTranscript.ServerLog server;
+
+    @Override
+    public void commandStarted(ExecutionContext context) {
+      server = servers.start(context.getTestSystemName(), context.getCommand());
+    }
+
+    @Override
+    public void stdOut(String output) {
+      servers.stdOut(server(), output);
+    }
+
+    @Override
+    public void stdErr(String output) {
+      servers.stdErr(server(), output);
+    }
+
+    @Override
+    public void exitCode(int exitCode) {
+      servers.exitCode(server(), exitCode);
+    }
+
+    @Override
+    public void exceptionOccurred(Throwable error) {
+      SlimFailure parsed = SlimFailure.parse(error.toString());
+      SlimFailure launch = parsed.kind() == SlimFailure.Kind.LAUNCH_FAILURE ? parsed : null;
+      servers.exception(server(), error, launch);
+    }
+
+    private ServerTranscript.ServerLog server() {
+      if (server == null) {
+        server = servers.start("slim", "");
+      }
+      return server;
+    }
   }
 }

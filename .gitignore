@@ -37,3 +37,5 @@ fitMutation/
 passwords.txt
 coverage/
 last-failures.json
+
+.cpcache/

@@ -79,7 +79,7 @@ public class JUnitHelper {
     agnesse.results.JsonResultsFormatter results = new agnesse.results.JsonResultsFormatter(new StringBuilder(), false, null);
     results.setSuiteName(pageName);
     List<WikiPage> pages = initChildren(pageName, suiteFilter, excludeSuiteFilter, context);
-    TestRun run = createTestRun(context, pages);
+    TestRun run = createTestRun(context, suiteRoot(pageName, context), pages);
     MultipleTestsRunner testRunner = createTestRunner(run, context, debugMode);
     testRunner.addTestSystemListener(results);
     testRunner.addTestSystemListener(resultsListener);
@@ -117,6 +117,14 @@ public class JUnitHelper {
 
   static TestRun createTestRun(AgNesseContext context, List<WikiPage> pages) {
     return context.testRunFactoryRegistry.createRun(pages);
+  }
+
+  static TestRun createTestRun(AgNesseContext context, WikiPage suite, List<WikiPage> pages) {
+    return context.testRunFactoryRegistry.createRun(suite, pages);
+  }
+
+  private static WikiPage suiteRoot(String pageName, AgNesseContext context) {
+    return getSuiteRootPage(pageName, context, Collections.emptyMap());
   }
 
   static String msgAtLeastOneTest(String pageName, TestSummary summary) {

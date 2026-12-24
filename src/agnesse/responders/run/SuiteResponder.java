@@ -325,7 +325,7 @@ public class SuiteResponder extends ChunkingResponder {
   }
 
   protected TestRun createRunProvider(List<WikiPage> pages) {
-    return context.testRunFactoryRegistry.createRun(pages);
+    return context.testRunFactoryRegistry.createRun(page, pages);
   }
 
   public void addToResponse(String output) {

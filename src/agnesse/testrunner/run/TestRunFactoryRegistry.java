@@ -24,6 +24,10 @@ public class TestRunFactoryRegistry {
     return getFactory(pages).createRun(pages);
   }
 
+  public TestRun createRun(WikiPage suite, List<WikiPage> pages) {
+    return getFactory(pages).createRun(suite, pages);
+  }
+
   public TestRunFactory getFactory(List<WikiPage> pages) {
     return testRunFactories.stream()
       .filter(f -> f.canRun(pages))

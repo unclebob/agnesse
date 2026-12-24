@@ -62,7 +62,7 @@ public class MarkdownPage extends BaseWikiPage implements FileBasedWikiPage {
   private MarkdownDefinitions.Parsed parsed;
   private Map<String, String> cachedDefined;
   private List<IncludeStamp> includedStamps = List.of();
-  private String renderingName;
+  private final ThreadLocal<String> renderingName = new ThreadLocal<>();
 
   public MarkdownPage(File path, String name, WikiPage parent, FileSystem fileSystem, WikiFiles versions,
                VariableSource variableSource, WikiPageFactory pages) {
@@ -129,7 +129,7 @@ public class MarkdownPage extends BaseWikiPage implements FileBasedWikiPage {
   }
 
   @Override
-  public PageData getData() {
+  public synchronized PageData getData() {
     if (stale()) {
       pageData = load(readFile());
       rememberFile();
@@ -174,12 +174,12 @@ public class MarkdownPage extends BaseWikiPage implements FileBasedWikiPage {
   }
 
   public String getHtmlWithin(WikiPage context) {
-    String previous = renderingName;
-    renderingName = context.getName();
+    String previous = renderingName.get();
+    renderingName.set(context.getName());
     try {
       return getHtml();
     } finally {
-      renderingName = previous;
+      restoreRenderingName(previous);
     }
   }
 
@@ -189,12 +189,20 @@ public class MarkdownPage extends BaseWikiPage implements FileBasedWikiPage {
    * not inlined; each included page is its own document.
    */
   public String expandedForSlim(WikiPage context) {
-    String previous = renderingName;
-    renderingName = context == null ? null : context.getName();
+    String previous = renderingName.get();
+    renderingName.set(context == null ? null : context.getName());
     try {
       return expandSlim(getData().getContent());
     } finally {
-      renderingName = previous;
+      restoreRenderingName(previous);
+    }
+  }
+
+  private void restoreRenderingName(String previous) {
+    if (previous == null) {
+      renderingName.remove();
+    } else {
+      renderingName.set(previous);
     }
   }
 
@@ -360,7 +368,8 @@ public class MarkdownPage extends BaseWikiPage implements FileBasedWikiPage {
 
   private Optional<String> pageNames(String name) {
     if ("PAGE_NAME".equals(name)) {
-      return Optional.of(renderingName != null ? renderingName : getName());
+      String rendering = renderingName.get();
+      return Optional.of(rendering != null ? rendering : getName());
     }
     if ("PAGE_PATH".equals(name)) {
       return Optional.of(getFullPath().parentPath().toString());
@@ -376,7 +385,7 @@ public class MarkdownPage extends BaseWikiPage implements FileBasedWikiPage {
     return new LinkedHashMap<>(cachedDefines());
   }
 
-  private Map<String, String> cachedDefines() {
+  private synchronized Map<String, String> cachedDefines() {
     getData();
     if (cachedDefined != null && includesFresh()) {
       return cachedDefined;
@@ -417,7 +426,7 @@ public class MarkdownPage extends BaseWikiPage implements FileBasedWikiPage {
     }
   }
 
-  private MarkdownDefinitions.Parsed parsed() {
+  private synchronized MarkdownDefinitions.Parsed parsed() {
     getData();
     if (parsed == null) {
       parsed = MarkdownDefinitions.of(pageData.getContent());

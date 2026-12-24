@@ -47,6 +47,8 @@ A page with `"type": "suite"` is a suite. Running `?suite` (or `-c Wiki.Path?sui
 
 A suite can define classpath entries, `COMMAND_PATTERN`, and `SLIM_PORT`. Child pages inherit those wiki variables. Import and library tables run only if they sit on the test page or on an included adjunct (`SetUp`, `SuiteSetUp`, `ScenarioLibrary`).
 
+A suite page can set `"parallel"` in its front matter. Omit the key, or set `"parallel": false`, to keep the default sequential run: one Slim process at a time. `"parallel": true` runs concurrent Slim processes up to `Runtime.getRuntime().availableProcessors()`. `"parallel": 4` caps that suite at four concurrent Slim processes. A sequential suite never overlaps parallel work. A sequential subsuite of a parallel suite waits for in-flight parallel tests to finish, runs alone, then parallel work may resume. A parallel suite under a sequential ancestor stays sequential. A nested parallel suite uses the tighter of its own core limit and every enclosing parallel limit. Each concurrent Slim process has its own port or pipe, streams, fixtures, and results.
+
 ### Test pages and test-adjunct pages
 
 `"type": "test"` is a test. `"type": "mutant"` is a mutation-testing page. It runs as a test on its own with `?test`, and with `?mutants` on a suite or parent test page, with the same `SetUp`, `TearDown`, and `ScenarioLibrary` pages. `"type": "test-adjunct"` is included into a test. The adjunct names are `SetUp`, `TearDown`, `SuiteSetUp`, `SuiteTearDown`, and `ScenarioLibrary`. Their tables are Slim tables. Requesting `?test` on a test-adjunct page is an error. MCP lists those pages and does not run them on their own.

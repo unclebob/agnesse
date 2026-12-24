@@ -147,7 +147,7 @@ public class MultipleTestsRunner implements Stoppable {
 
         @Override
         public ExecutionLogListener getExecutionLogListener() {
-          return executionLogListener;
+          return isolatedExecutionLog();
         }
       };
 
@@ -228,6 +228,18 @@ public class MultipleTestsRunner implements Stoppable {
     public void testExceptionOccurred(Assertion assertion, ExceptionResult exceptionResult) {
       formatters.testExceptionOccurred(assertion, exceptionResult);
     }
+  }
+
+  private ExecutionLogListener isolatedExecutionLog() {
+    CompositeExecutionLogListener isolated = new CompositeExecutionLogListener();
+    for (ExecutionLogListener listener : executionLogListener.listeners()) {
+      if (listener instanceof agnesse.results.JsonResultsFormatter json) {
+        isolated.addExecutionLogListener(json.bindServer());
+      } else {
+        isolated.addExecutionLogListener(listener);
+      }
+    }
+    return isolated;
   }
 
   private boolean isNotStopped() {
