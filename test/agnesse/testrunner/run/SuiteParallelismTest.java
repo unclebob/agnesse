@@ -19,6 +19,39 @@ public class SuiteParallelismTest {
   }
 
   @Test
+  public void aMissingOrNonSuitePageIsSequential() {
+    assertFalse(SuiteParallelism.from((agnesse.wiki.WikiPage) null).parallel());
+    assertFalse(SuiteParallelism.from((PageData) null).parallel());
+    assertFalse(SuiteParallelism.from(new PageData("test", new WikiPageProperty())).parallel());
+  }
+
+  @Test
+  public void storedFalseAndBlankStaySequential() {
+    PageData blank = new PageData("suite", suiteProperties());
+    blank.setAttribute(WikiPageProperty.PARALLEL, " ");
+    PageData off = new PageData("suite", suiteProperties());
+    off.setAttribute(WikiPageProperty.PARALLEL, "false");
+
+    assertFalse(SuiteParallelism.from(blank).parallel());
+    assertFalse(SuiteParallelism.from(off).parallel());
+  }
+
+  @Test
+  public void aNonPositiveCoreLimitIsRejected() {
+    try {
+      SuiteParallelism.limited(0);
+      throw new AssertionError("expected a rejected core limit");
+    } catch (IllegalArgumentException e) {
+      assertEquals("core limit must be a positive integer", e.getMessage());
+    }
+  }
+
+  @Test
+  public void aMissingAncestorDoesNotEnableParallelWork() {
+    assertFalse(SuiteParallelism.limited(2).under(null).parallel());
+  }
+
+  @Test
   public void parallelTrueUsesEveryAvailableCore() {
     PageData data = new PageData("suite", suiteProperties());
     data.setAttribute(WikiPageProperty.PARALLEL, "true");

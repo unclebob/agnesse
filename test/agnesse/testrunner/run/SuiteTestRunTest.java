@@ -48,6 +48,27 @@ public class SuiteTestRunTest {
   }
 
   @Test
+  public void getPagesReturnsThePagesTheRunWasGiven() {
+    WikiPage suite = suite("SuitePages");
+    WikiPage test = addTest(suite, "TestA");
+
+    SuiteTestRun run = new SuiteTestRun(suite, pages(suite));
+
+    assertEquals(List.of(test.getName()), run.getPages().stream().map(WikiPage::getName).toList());
+  }
+
+  @Test
+  public void anEmptyParallelSuiteStartsNoSlimProcess() throws Exception {
+    WikiPage suite = suite("SuiteEmpty");
+    parallel(suite, "true");
+
+    run(suite);
+
+    assertEquals(0, systems.finishedTests().size());
+    assertEquals(0, systems.maxLive.get());
+  }
+
+  @Test
   public void aSuiteWithoutParallelRunsOneSlimProcessAtATime() throws Exception {
     WikiPage suite = suite("SuiteSeq");
     addTest(suite, "TestA");
