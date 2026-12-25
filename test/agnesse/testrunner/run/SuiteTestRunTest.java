@@ -135,6 +135,7 @@ public class SuiteTestRunTest {
     systems.assertFinishedBefore("SuiteMix.A_Test", "SuiteMix.M_Suite.C_Test");
     systems.assertFinishedBefore("SuiteMix.B_Test", "SuiteMix.M_Suite.C_Test");
     systems.assertFinishedBefore("SuiteMix.M_Suite.D_Test", "SuiteMix.Z_Test");
+    systems.assertLiveWhenStarted("SuiteMix.M_Suite.C_Test", 1);
   }
 
   @Test
@@ -238,6 +239,37 @@ public class SuiteTestRunTest {
   }
 
   @Test
+  public void aParallelSuiteReusesSlimProcessesUpToTheCoreLimit() throws Exception {
+    WikiPage suite = suite("SuiteReuse");
+    parallel(suite, "2");
+    for (int i = 0; i < 8; i++) {
+      addTest(suite, "Test" + i);
+    }
+
+    run(suite);
+
+    assertEquals(8, systems.finishedTests().size());
+    assertTrue("spawned " + systems.created.get() + " Slim processes", systems.created.get() <= 2);
+    assertEquals(0, systems.live.get());
+  }
+
+  @Test
+  public void aParallelWorkerRestartsSlimAfterACrashAndKeepsGoing() throws Exception {
+    systems = new RecordingSystems(20);
+    systems.crashOn("SuiteCrash.A_CrashTest");
+    WikiPage suite = suite("SuiteCrash");
+    parallel(suite, "1");
+    addTest(suite, "A_CrashTest");
+    addTest(suite, "B_AfterTest");
+
+    run(suite);
+
+    assertEquals(List.of("SuiteCrash.B_AfterTest"), systems.finishedTests());
+    assertTrue(systems.created.get() >= 2);
+    assertEquals(0, systems.live.get());
+  }
+
+  @Test
   public void stoppingAParallelRunKillsEveryLiveSlimProcess() throws Exception {
     systems = new RecordingSystems(400);
     WikiPage suite = suite("SuiteStop");
@@ -303,7 +335,10 @@ public class SuiteTestRunTest {
     private final AtomicInteger live = new AtomicInteger();
     private final AtomicInteger maxLive = new AtomicInteger();
     private final AtomicInteger killed = new AtomicInteger();
+    private final AtomicInteger created = new AtomicInteger();
     private final List<Span> spans = new CopyOnWriteArrayList<>();
+    private final List<LiveAtStart> liveAtStart = new CopyOnWriteArrayList<>();
+    private volatile String crashOn;
 
     private RecordingSystems(int pauseMillis) {
       this.pauseMillis = pauseMillis;
@@ -311,7 +346,12 @@ public class SuiteTestRunTest {
 
     @Override
     public TestSystem create(Descriptor descriptor) {
+      created.incrementAndGet();
       return new RecordingSystem();
+    }
+
+    private void crashOn(String page) {
+      crashOn = page;
     }
 
     private List<String> finishedTests() {
@@ -336,6 +376,16 @@ public class SuiteTestRunTest {
           assertTrue(span.name + " overlapped " + other.name, span.end <= other.start || other.end <= span.start);
         }
       }
+    }
+
+    private void assertLiveWhenStarted(String name, int expected) {
+      for (LiveAtStart sample : liveAtStart) {
+        if (sample.name.equals(name)) {
+          assertEquals(name + " started with live Slim processes", expected, sample.live);
+          return;
+        }
+      }
+      throw new AssertionError("missing start of " + name);
     }
 
     private void assertFinishedBefore(String first, String second) {
@@ -400,6 +450,7 @@ public class SuiteTestRunTest {
       @Override
       public void runTests(TestPage pageToTest) throws TestExecutionException {
         long start = System.nanoTime();
+        liveAtStart.add(new LiveAtStart(pageToTest.getFullPath(), live.get()));
         for (TestSystemListener listener : listeners) {
           listener.testStarted(pageToTest);
         }
@@ -411,6 +462,14 @@ public class SuiteTestRunTest {
         }
         if (stopped) {
           throw new TestExecutionException("killed");
+        }
+        if (pageToTest.getFullPath().equals(crashOn)) {
+          stop(true);
+          TestExecutionException crash = new TestExecutionException("slim crashed");
+          for (TestSystemListener listener : listeners) {
+            listener.testSystemStopped(this, crash);
+          }
+          throw crash;
         }
         for (TestSystemListener listener : listeners) {
           listener.testComplete(pageToTest, new TestSummary(1, 0, 0, 0));
@@ -430,6 +489,9 @@ public class SuiteTestRunTest {
     }
 
     private record Span(String name, long start, long end) {
+    }
+
+    private record LiveAtStart(String name, int live) {
     }
   }
 }

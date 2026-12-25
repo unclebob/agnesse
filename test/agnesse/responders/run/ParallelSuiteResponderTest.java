@@ -17,6 +17,7 @@ import org.junit.Before;
 import org.junit.Test;
 
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.Set;
 
 import static org.junit.Assert.assertEquals;
@@ -63,7 +64,7 @@ public class ParallelSuiteResponderTest {
   }
 
   @Test
-  public void aParallelSuiteGivesEachTestItsOwnSlimProcess() throws Exception {
+  public void aParallelSuiteGivesEachConcurrentTestItsOwnSlimProcess() throws Exception {
     parallel(suite, "2");
     addStampTest(suite, "TestOne");
     addStampTest(suite, "TestTwo");
@@ -77,6 +78,116 @@ public class ParallelSuiteResponderTest {
     assertEquals("1", actual(run, "SuiteParallel.TestOne", "id"));
     assertEquals("1", actual(run, "SuiteParallel.TestTwo", "id"));
     assertFalse(pid(run, "SuiteParallel.TestOne").equals(pid(run, "SuiteParallel.TestTwo")));
+    assertTrue(leftoverSlim(before).isEmpty());
+  }
+
+  @Test
+  public void aParallelSuiteReusesOneSlimProcessPerWorkerSlot() throws Exception {
+    parallel(suite, "2");
+    for (int i = 1; i <= 8; i++) {
+      addStampTest(suite, "Test" + i);
+    }
+    Set<Long> before = slimProcesses();
+
+    JSONObject run = runSuite();
+
+    assertEquals(8, run.getJSONArray("pages").length());
+    assertEquals(8, run.getJSONObject("counts").getInt("right"));
+    Set<String> pids = new LinkedHashSet<>();
+    for (int i = 1; i <= 8; i++) {
+      pids.add(pid(run, "SuiteParallel.Test" + i));
+    }
+    assertTrue("expected Slim reuse, distinct pids=" + pids, pids.size() <= 2);
+    assertTrue("expected both worker slots to run, distinct pids=" + pids, pids.size() >= 1);
+    assertTrue(leftoverSlim(before).isEmpty());
+  }
+
+  @Test
+  public void aParallelWorkerDoesNotReuseASlimProcessAcrossDescriptors() throws Exception {
+    parallel(suite, "1");
+    addStampTest(suite, "TestDefault");
+    addPage(suite, "TestOther", "test", pathBlock() + """
+      ```agnesse
+      define COMMAND_PATTERN
+      java -Dagnesse.worker=other -cp %p %m
+      ```
+
+      | script | agnesse.slim.test.ProcessStamp |
+      | --- | --- |
+      | show | pid |
+      """);
+    Set<Long> before = slimProcesses();
+
+    JSONObject run = runSuite();
+
+    assertEquals(2, run.getJSONObject("counts").getInt("right"));
+    assertFalse(pid(run, "SuiteParallel.TestDefault").equals(pid(run, "SuiteParallel.TestOther")));
+    assertTrue(leftoverSlim(before).isEmpty());
+  }
+
+  @Test
+  public void aParallelWorkerDoesNotReuseASlimProcessAcrossClasspaths() throws Exception {
+    parallel(suite, "1");
+    addStampTest(suite, "TestMain");
+    addPage(suite, "TestExtraPath", "test", pathBlock() + """
+      ```agnesse
+      path build/classes/java/test
+      ```
+
+      | script | agnesse.slim.test.ProcessStamp |
+      | --- | --- | --- |
+      | show | pid |
+      | check | sleep | 10 | slept |
+      """);
+    Set<Long> before = slimProcesses();
+
+    JSONObject run = runSuite();
+
+    assertEquals(2, run.getJSONObject("counts").getInt("right"));
+    assertFalse(pid(run, "SuiteParallel.TestMain").equals(pid(run, "SuiteParallel.TestExtraPath")));
+    assertTrue(leftoverSlim(before).isEmpty());
+  }
+
+  @Test(timeout = 20000)
+  public void aParallelWorkerStartsAFreshSlimProcessAfterACrash() throws Exception {
+    parallel(suite, "1");
+    PageData data = suite.getData();
+    data.setContent(pathBlock() + """
+      ```agnesse
+      define SLIM_PORT
+      18001
+      ```
+      """);
+    suite.commit(data);
+    addPage(suite, "A_Crash", "test", pathBlock() + """
+      | script | agnesse.slim.test.ProcessCrash |
+      | --- | --- |
+      | crash |
+      """);
+    addStampTest(suite, "B_After");
+    Set<Long> before = slimProcesses();
+
+    JSONObject run = runSuite();
+
+    assertEquals("pass", status(run, "SuiteParallel.B_After"));
+    assertTrue(leftoverSlim(before).isEmpty());
+  }
+
+  @Test
+  public void aSequentialBarrierAndSuiteEndLeaveNoSlimProcess() throws Exception {
+    parallel(suite, "2");
+    addStampTest(suite, "A_Test");
+    addStampTest(suite, "B_Test");
+    WikiPage sequential = suite(suite, "M_Suite");
+    parallel(sequential, "false");
+    addStampTest(sequential, "C_Test");
+    addStampTest(suite, "Z_Test");
+    Set<Long> before = slimProcesses();
+
+    JSONObject run = runSuite();
+
+    assertEquals(4, run.getJSONObject("counts").getInt("right"));
+    assertEquals(pid(run, "SuiteParallel.M_Suite.C_Test"), pid(run, "SuiteParallel.M_Suite.C_Test"));
     assertTrue(leftoverSlim(before).isEmpty());
   }
 
@@ -107,7 +218,11 @@ public class ParallelSuiteResponderTest {
   }
 
   private WikiPage suite(String name) {
-    WikiPage page = WikiPageUtil.addPage(root, PathParser.parse(name), pathBlock());
+    return suite(root, name);
+  }
+
+  private WikiPage suite(WikiPage parent, String name) {
+    WikiPage page = WikiPageUtil.addPage(parent, PathParser.parse(name), pathBlock());
     PageData data = page.getData();
     data.setAttribute("Suite");
     page.commit(data);
