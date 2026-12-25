@@ -126,43 +126,53 @@ public class FrontMatterTest {
   }
 
   @Test
-  public void omittedParallelIsSequential() {
+  public void omittedParallelIsUnset() {
     FrontMatter matter = FrontMatter.read("{ \"type\": \"suite\" }\n");
 
+    assertTrue(matter.parallelUnset());
     assertFalse(matter.parallel());
     assertNull(matter.cores());
+    assertNull(matter.parallelAttribute());
   }
 
   @Test
-  public void parallelFalseIsSequential() {
+  public void parallelFalseIsExplicitlySequential() {
     FrontMatter matter = FrontMatter.read("{ \"type\": \"suite\", \"parallel\": false }\n");
 
+    assertFalse(matter.parallelUnset());
     assertFalse(matter.parallel());
     assertNull(matter.cores());
+    assertEquals("false", matter.parallelAttribute());
   }
 
   @Test
   public void parallelTrueUsesEveryAvailableCore() {
     FrontMatter matter = FrontMatter.read("{ \"type\": \"suite\", \"parallel\": true }\n");
 
+    assertFalse(matter.parallelUnset());
     assertTrue(matter.parallel());
     assertNull(matter.cores());
+    assertEquals("true", matter.parallelAttribute());
   }
 
   @Test
   public void parallelIntegerIsTheCoreLimit() {
     FrontMatter matter = FrontMatter.read("{ \"type\": \"suite\", \"parallel\": 4 }\n");
 
+    assertFalse(matter.parallelUnset());
     assertTrue(matter.parallel());
     assertEquals(Integer.valueOf(4), matter.cores());
+    assertEquals("4", matter.parallelAttribute());
   }
 
   @Test
   public void parallelNullIsTheSameAsOmittingTheKey() {
     FrontMatter matter = FrontMatter.read("{ \"type\": \"suite\", \"parallel\": null }\n");
 
+    assertTrue(matter.parallelUnset());
     assertFalse(matter.parallel());
     assertNull(matter.cores());
+    assertNull(matter.parallelAttribute());
   }
 
   @Test
@@ -184,7 +194,7 @@ public class FrontMatterTest {
     assertEquals("true", suite.getAttribute(WikiPageProperty.PARALLEL));
 
     FrontMatter.apply(suite, FrontMatter.read("{ \"type\": \"suite\", \"parallel\": false }"), "SuiteChild");
-    assertFalse(suite.hasAttribute(WikiPageProperty.PARALLEL));
+    assertEquals("false", suite.getAttribute(WikiPageProperty.PARALLEL));
 
     FrontMatter.apply(suite, FrontMatter.read("{ \"type\": \"suite\" }"), "SuiteChild");
     assertFalse(suite.hasAttribute(WikiPageProperty.PARALLEL));
@@ -198,6 +208,35 @@ public class FrontMatterTest {
     assertTrue(matter.parallel());
     assertEquals(Integer.valueOf(4), matter.cores());
     assertEquals("# Suite\n", matter.body());
+  }
+
+  @Test
+  public void writeKeepsExplicitFalseAndOmitsUnset() {
+    FrontMatter sequential = FrontMatter.read(FrontMatter.write("suite", List.of(), null, false, null, "false", "# Suite\n"));
+    FrontMatter unset = FrontMatter.read(FrontMatter.write("suite", List.of(), null, false, null, null, "# Suite\n"));
+    FrontMatter unbounded = FrontMatter.read(FrontMatter.write("suite", List.of(), null, false, null, "true", "# Suite\n"));
+
+    assertFalse(sequential.parallelUnset());
+    assertEquals("false", sequential.parallelAttribute());
+    assertTrue(unset.parallelUnset());
+    assertNull(unset.parallelAttribute());
+    assertTrue(unbounded.parallel());
+    assertEquals("true", unbounded.parallelAttribute());
+  }
+
+  @Test
+  public void propertiesWithoutFrontMatterKeepUnsetAndExplicitFalseApart() {
+    PageData omitted = new PageData("suite\n", suiteProperties());
+    PageData sequential = new PageData("suite\n", suiteProperties());
+    sequential.setAttribute(WikiPageProperty.PARALLEL, "false");
+
+    FrontMatter omittedMatter = FrontMatter.from(omitted);
+    FrontMatter sequentialMatter = FrontMatter.from(sequential);
+
+    assertTrue(omittedMatter.parallelUnset());
+    assertNull(omittedMatter.parallelAttribute());
+    assertFalse(sequentialMatter.parallelUnset());
+    assertEquals("false", sequentialMatter.parallelAttribute());
   }
 
   @Test
@@ -448,6 +487,12 @@ public class FrontMatterTest {
     FrontMatter.keepOrApply(cleared, FrontMatter.readSubmitted("  "), "  ", "TestChild");
     assertTrue(cleared.preserveFrontMatter());
     assertEquals("", cleared.getFrontMatterPrefix());
+  }
+
+  private static WikiPageProperty suiteProperties() {
+    WikiPageProperty properties = new WikiPageProperty();
+    properties.set("Suite");
+    return properties;
   }
 
   private void assertFrontMatterRejectedSubmitted(String text, String expected) {

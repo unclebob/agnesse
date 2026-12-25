@@ -354,6 +354,37 @@ public class MarkdownPageTest {
   }
 
   @Test
+  public void anExplicitSequentialSuiteKeepsFalseOnLoadAndSave() throws Exception {
+    fileSystem.makeFile(new File("root/SuiteSequential.md"), "{ \"type\": \"suite\", \"parallel\": false }\n# Suite\n");
+    WikiPage page = root.getChildPage("SuiteSequential");
+    PageData data = page.getData();
+
+    assertEquals("false", data.getAttribute(WikiPageProperty.PARALLEL));
+
+    data.setContent("# Changed\n");
+    page.commit(data);
+    FrontMatter saved = FrontMatter.read(fileSystem.getContent(new File("root/SuiteSequential.md")));
+    assertFalse(saved.parallelUnset());
+    assertEquals("false", saved.parallelAttribute());
+    assertTrue(fileSystem.getContent(new File("root/SuiteSequential.md")).contains("\"parallel\": false"));
+  }
+
+  @Test
+  public void anUnsetSuiteOmitsParallelOnLoadAndSave() throws Exception {
+    fileSystem.makeFile(new File("root/SuiteUnset.md"), "{ \"type\": \"suite\" }\n# Suite\n");
+    WikiPage page = root.getChildPage("SuiteUnset");
+    PageData data = page.getData();
+
+    assertFalse(data.hasAttribute(WikiPageProperty.PARALLEL));
+
+    data.setContent("# Changed\n");
+    page.commit(data);
+    FrontMatter saved = FrontMatter.read(fileSystem.getContent(new File("root/SuiteUnset.md")));
+    assertTrue(saved.parallelUnset());
+    assertFalse(fileSystem.getContent(new File("root/SuiteUnset.md")).contains("\"parallel\""));
+  }
+
+  @Test
   public void aPrunedMarkdownPageHidesItsChildren() throws Exception {
     fileSystem.makeFile(new File("root/Pruned.md"), "{ \"prune\": true }\nsecret\n");
     fileSystem.makeFile(new File("root/Pruned/Hidden.md"), "nope\n");
