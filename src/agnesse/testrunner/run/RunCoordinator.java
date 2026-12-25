@@ -19,4 +19,8 @@ public interface RunCoordinator {
   void waitForNoTestsInProgress() throws TestingInterruptedException;
 
   void reportException(Exception e);
+
+  default boolean recoverFromTestSystemCrash() {
+    return false;
+  }
 }

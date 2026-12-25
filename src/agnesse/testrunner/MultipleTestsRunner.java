@@ -4,6 +4,7 @@ package agnesse.testrunner;
 
 import agnesse.testrunner.run.RunCoordinator;
 import agnesse.testrunner.run.TestRun;
+import agnesse.testrunner.run.WorkerSlimPool;
 import agnesse.testsystems.Assertion;
 import agnesse.testsystems.ClassPath;
 import agnesse.testsystems.CompositeExecutionLogListener;
@@ -104,6 +105,11 @@ public class MultipleTestsRunner implements Stoppable {
     @Override public void reportException(Exception e) { executionLogListener.exceptionOccurred(e); }
 
     @Override
+    public boolean recoverFromTestSystemCrash() {
+      return WorkerSlimPool.recovering();
+    }
+
+    @Override
     public TestSystem startTestSystem(final WikiPageIdentity identity, final List<TestPage> testPages) {
       Descriptor descriptor = new Descriptor() {
         private ClassPath classPath;
@@ -151,7 +157,8 @@ public class MultipleTestsRunner implements Stoppable {
         }
       };
 
-      InternalTestSystemListener internalTestSystemListener = new InternalTestSystemListener();
+      InternalTestSystemListener internalTestSystemListener =
+        new InternalTestSystemListener(recoverFromTestSystemCrash());
       try {
         TestSystem testSystem = testSystemFactory.create(descriptor);
 
@@ -183,6 +190,16 @@ public class MultipleTestsRunner implements Stoppable {
   }
 
   private class InternalTestSystemListener implements TestSystemListener, TableFinished {
+    private final boolean recoverFromCrash;
+
+    private InternalTestSystemListener() {
+      this(false);
+    }
+
+    private InternalTestSystemListener(boolean recoverFromCrash) {
+      this.recoverFromCrash = recoverFromCrash;
+    }
+
     @Override
     public void tableFinished(TestPage page, MarkdownTable table) {
       formatters.tableFinished(page, table);
@@ -215,7 +232,9 @@ public class MultipleTestsRunner implements Stoppable {
 
       if (cause != null) {
         executionLogListener.exceptionOccurred(cause);
-        stop();
+        if (!recoverFromCrash) {
+          stop();
+        }
       }
     }
 

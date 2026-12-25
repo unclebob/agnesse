@@ -113,8 +113,9 @@ public class ParallelSuiteResponderTest {
       ```
 
       | script | agnesse.slim.test.ProcessStamp |
-      | --- | --- |
+      | --- | --- | --- |
       | show | pid |
+      | check | sleep | 10 | slept |
       """);
     Set<Long> before = slimProcesses();
 

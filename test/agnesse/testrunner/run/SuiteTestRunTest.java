@@ -270,6 +270,15 @@ public class SuiteTestRunTest {
   }
 
   @Test
+  public void stoppingASequentialRunIsSafe() throws Exception {
+    WikiPage suite = suite("SuiteSeqStop");
+    addTest(suite, "TestA");
+    SuiteTestRun run = new SuiteTestRun(suite, pages(suite));
+    run.stop();
+    assertEquals(List.of("TestA"), run.getPages().stream().map(WikiPage::getName).toList());
+  }
+
+  @Test
   public void stoppingAParallelRunKillsEveryLiveSlimProcess() throws Exception {
     systems = new RecordingSystems(400);
     WikiPage suite = suite("SuiteStop");
