@@ -11,11 +11,11 @@ import static org.junit.Assert.assertTrue;
 public class SuiteParallelismTest {
 
   @Test
-  public void omittedParallelIsSequential() {
+  public void omittedParallelIsUnset() {
     SuiteParallelism mode = SuiteParallelism.from(new PageData("suite", suiteProperties()));
 
+    assertTrue(mode.isUnset());
     assertFalse(mode.parallel());
-    assertEquals(1, mode.coreLimit());
   }
 
   @Test
@@ -26,13 +26,14 @@ public class SuiteParallelismTest {
   }
 
   @Test
-  public void storedFalseAndBlankStaySequential() {
+  public void storedFalseIsExplicitlySequentialAndBlankIsUnset() {
     PageData blank = new PageData("suite", suiteProperties());
     blank.setAttribute(WikiPageProperty.PARALLEL, " ");
     PageData off = new PageData("suite", suiteProperties());
     off.setAttribute(WikiPageProperty.PARALLEL, "false");
 
-    assertFalse(SuiteParallelism.from(blank).parallel());
+    assertTrue(SuiteParallelism.from(blank).isUnset());
+    assertFalse(SuiteParallelism.from(off).isUnset());
     assertFalse(SuiteParallelism.from(off).parallel());
   }
 
@@ -96,6 +97,58 @@ public class SuiteParallelismTest {
     SuiteParallelism nested = SuiteParallelism.unbounded().under(SuiteParallelism.limited(3));
 
     assertEquals(3, nested.coreLimit());
+  }
+
+  @Test
+  public void anUnsetSuiteWithNoAncestorIsSequential() {
+    SuiteParallelism effective = SuiteParallelism.unset().under(null);
+
+    assertFalse(effective.isUnset());
+    assertFalse(effective.parallel());
+    assertEquals(1, effective.coreLimit());
+  }
+
+  @Test
+  public void anUnsetSubsuiteInheritsAParallelParent() {
+    SuiteParallelism nested = SuiteParallelism.unset().under(SuiteParallelism.limited(4));
+
+    assertFalse(nested.isUnset());
+    assertTrue(nested.parallel());
+    assertEquals(4, nested.coreLimit());
+  }
+
+  @Test
+  public void anUnsetSubsuiteInheritsASequentialParent() {
+    SuiteParallelism nested = SuiteParallelism.unset().under(SuiteParallelism.sequential());
+
+    assertFalse(nested.parallel());
+    assertEquals(1, nested.coreLimit());
+  }
+
+  @Test
+  public void unsetInheritanceCascadesThroughNestedSubsuites() {
+    SuiteParallelism inner = SuiteParallelism.unset().under(SuiteParallelism.unset().under(SuiteParallelism.limited(3)));
+
+    assertTrue(inner.parallel());
+    assertEquals(3, inner.coreLimit());
+  }
+
+  @Test
+  public void anExplicitSequentialSubsuiteDoesNotInheritParallel() {
+    SuiteParallelism nested = SuiteParallelism.sequential().under(SuiteParallelism.limited(4));
+
+    assertFalse(nested.parallel());
+    assertEquals(1, nested.coreLimit());
+  }
+
+  @Test
+  public void descendantsOfAnExplicitSequentialSuiteStaySequential() {
+    SuiteParallelism sequential = SuiteParallelism.sequential().under(SuiteParallelism.limited(4));
+    SuiteParallelism unsetChild = SuiteParallelism.unset().under(sequential);
+    SuiteParallelism parallelChild = SuiteParallelism.limited(8).under(sequential);
+
+    assertFalse(unsetChild.parallel());
+    assertFalse(parallelChild.parallel());
   }
 
   private static WikiPageProperty suiteProperties() {

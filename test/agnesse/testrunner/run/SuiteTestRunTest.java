@@ -122,6 +122,7 @@ public class SuiteTestRunTest {
     addTest(suite, "A_Test");
     addTest(suite, "B_Test");
     WikiPage sequential = suite(suite, "M_Suite");
+    parallel(sequential, "false");
     addTest(sequential, "C_Test");
     addTest(sequential, "D_Test");
     addTest(suite, "Z_Test");
@@ -134,6 +135,75 @@ public class SuiteTestRunTest {
     systems.assertFinishedBefore("SuiteMix.A_Test", "SuiteMix.M_Suite.C_Test");
     systems.assertFinishedBefore("SuiteMix.B_Test", "SuiteMix.M_Suite.C_Test");
     systems.assertFinishedBefore("SuiteMix.M_Suite.D_Test", "SuiteMix.Z_Test");
+  }
+
+  @Test
+  public void anUnsetSubsuiteOfAParallelSuiteRunsInParallel() throws Exception {
+    WikiPage suite = suite("SuiteInherit");
+    parallel(suite, "2");
+    WikiPage nested = suite(suite, "M_Suite");
+    addTest(nested, "C_Test");
+    addTest(nested, "D_Test");
+    addTest(nested, "E_Test");
+
+    run(suite);
+
+    assertEquals(3, systems.finishedTests().size());
+    assertTrue("expected overlapping Slim processes, max=" + systems.maxLive.get(), systems.maxLive.get() >= 2);
+    assertTrue("core limit 2 exceeded, max=" + systems.maxLive.get(), systems.maxLive.get() <= 2);
+  }
+
+  @Test
+  public void anUnsetSubsuiteOfASequentialSuiteStaysSequential() throws Exception {
+    WikiPage suite = suite("SuiteSeqOuter");
+    WikiPage nested = suite(suite, "SuiteInner");
+    addTest(nested, "TestA");
+    addTest(nested, "TestB");
+    addTest(nested, "TestC");
+
+    run(suite);
+
+    assertEquals(1, systems.maxLive.get());
+    assertEquals(3, systems.finishedTests().size());
+  }
+
+  @Test
+  public void unsetInheritanceCascadesThroughNestedSubsuites() throws Exception {
+    WikiPage suite = suite("SuiteCascade");
+    parallel(suite, "2");
+    WikiPage middle = suite(suite, "SuiteMiddle");
+    WikiPage inner = suite(middle, "SuiteInner");
+    addTest(inner, "TestA");
+    addTest(inner, "TestB");
+    addTest(inner, "TestC");
+
+    run(suite);
+
+    assertEquals(3, systems.finishedTests().size());
+    assertTrue("expected overlapping Slim processes, max=" + systems.maxLive.get(), systems.maxLive.get() >= 2);
+    assertTrue("core limit 2 exceeded, max=" + systems.maxLive.get(), systems.maxLive.get() <= 2);
+  }
+
+  @Test
+  public void descendantsOfAnExplicitSequentialSubsuiteStaySequential() throws Exception {
+    WikiPage suite = suite("SuiteBarrier");
+    parallel(suite, "2");
+    WikiPage sequential = suite(suite, "M_Suite");
+    parallel(sequential, "false");
+    WikiPage nested = suite(sequential, "SuiteInner");
+    parallel(nested, "4");
+    addTest(nested, "C_Test");
+    addTest(nested, "D_Test");
+    WikiPage unset = suite(sequential, "N_Suite");
+    addTest(unset, "E_Test");
+    addTest(unset, "F_Test");
+
+    run(suite);
+
+    assertEquals(4, systems.finishedTests().size());
+    assertEquals(1, systems.maxLive.get());
+    systems.assertExclusive("SuiteBarrier.M_Suite.SuiteInner.C_Test", "SuiteBarrier.M_Suite.SuiteInner.D_Test",
+      "SuiteBarrier.M_Suite.N_Suite.E_Test", "SuiteBarrier.M_Suite.N_Suite.F_Test");
   }
 
   @Test

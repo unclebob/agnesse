@@ -17,7 +17,8 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * Runs a suite. Sequential suites keep one Slim process at a time. Parallel
- * suites start concurrent Slim processes up to the suite core limit.
+ * suites start concurrent Slim processes up to the suite core limit. A
+ * subsuite with no parallel setting inherits its parent's effective mode.
  */
 public class SuiteTestRun implements TestRun {
   private final WikiPage suite;
