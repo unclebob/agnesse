@@ -26,21 +26,23 @@ public final class FrontMatter {
   private final String help;
   private final boolean prune;
   private final String user;
+  private final boolean parallelUnset;
   private final boolean parallel;
   private final Integer cores;
   private final String body;
   private final String prefix;
 
   private FrontMatter(boolean present, String type, List<String> tags, String help, boolean prune, String user,
-                      boolean parallel, Integer cores, String body, String prefix) {
+                      Parallel parallel, String body, String prefix) {
     this.present = present;
     this.type = type;
     this.tags = tags;
     this.help = help;
     this.prune = prune;
     this.user = user;
-    this.parallel = parallel;
-    this.cores = cores;
+    this.parallelUnset = parallel.unset;
+    this.parallel = parallel.enabled;
+    this.cores = parallel.cores;
     this.body = body;
     this.prefix = prefix;
   }
@@ -56,8 +58,7 @@ public final class FrontMatter {
       data.getAttribute(WikiPageProperty.HELP),
       data.hasAttribute(WikiPageProperty.PRUNE),
       data.getAttribute(WikiPageProperty.LAST_MODIFYING_USER),
-      parallel.enabled, parallel.cores,
-      content, "");
+      parallel, content, "");
   }
 
   public static FrontMatter read(String text) {
@@ -75,7 +76,7 @@ public final class FrontMatter {
     JSONObject json = object(text.substring(start, end + 1));
     Parallel parallel = parallelOf(json);
     return new FrontMatter(true, typeOf(json), tagsOf(json), helpOf(json), pruneOf(json), userOf(json),
-      parallel.enabled, parallel.cores, rest, prefix);
+      parallel, rest, prefix);
   }
 
   /** The JSON an editor submitted. Blank clears the front matter. Anything else must be an object. */
@@ -167,7 +168,7 @@ public final class FrontMatter {
     if (user != null) {
       json.append(",\n  \"user\": ").append(JSONObject.quote(user));
     }
-    if (parallel != null && !parallel.isBlank() && !"false".equals(parallel)) {
+    if (parallel != null && !parallel.isBlank()) {
       json.append(",\n  \"parallel\": ").append(parallelJson(parallel));
     }
     json.append("\n");
@@ -202,6 +203,10 @@ public final class FrontMatter {
     return user;
   }
 
+  public boolean parallelUnset() {
+    return parallelUnset;
+  }
+
   public boolean parallel() {
     return parallel;
   }
@@ -211,8 +216,11 @@ public final class FrontMatter {
   }
 
   public String parallelAttribute() {
-    if (!parallel) {
+    if (parallelUnset) {
       return null;
+    }
+    if (!parallel) {
+      return "false";
     }
     return cores == null ? "true" : cores.toString();
   }
@@ -241,7 +249,7 @@ public final class FrontMatter {
   }
 
   private static FrontMatter absent(String text) {
-    return new FrontMatter(false, null, List.of(), null, false, null, false, null, text, "");
+    return new FrontMatter(false, null, List.of(), null, false, null, Parallel.UNSET, text, "");
   }
 
   private static int indexOfObject(String text) {
@@ -364,7 +372,7 @@ public final class FrontMatter {
 
   private static Parallel parallelOf(JSONObject json) {
     if (json.isNull("parallel")) {
-      return Parallel.SEQUENTIAL;
+      return Parallel.UNSET;
     }
     Object found = json.get("parallel");
     if (found instanceof Boolean enabled) {
@@ -372,7 +380,7 @@ public final class FrontMatter {
     }
     if (found instanceof Number number) {
       int cores = coresOf(number);
-      return new Parallel(true, cores);
+      return Parallel.limited(cores);
     }
     throw new IllegalArgumentException("front matter parallel must be a boolean or a positive integer");
   }
@@ -387,16 +395,19 @@ public final class FrontMatter {
 
   private static Parallel parallelFrom(PageData data) {
     String stored = data.getAttribute(WikiPageProperty.PARALLEL);
-    if (stored == null || stored.isBlank() || "false".equals(stored)) {
+    if (stored == null || stored.isBlank()) {
+      return Parallel.UNSET;
+    }
+    if ("false".equals(stored)) {
       return Parallel.SEQUENTIAL;
     }
     if ("true".equals(stored)) {
       return Parallel.UNBOUNDED;
     }
     try {
-      return new Parallel(true, coresOf(Integer.parseInt(stored)));
+      return Parallel.limited(coresOf(Integer.parseInt(stored)));
     } catch (NumberFormatException e) {
-      return Parallel.SEQUENTIAL;
+      return Parallel.UNSET;
     }
   }
 
@@ -407,9 +418,14 @@ public final class FrontMatter {
     return parallel;
   }
 
-  private record Parallel(boolean enabled, Integer cores) {
-    static final Parallel SEQUENTIAL = new Parallel(false, null);
-    static final Parallel UNBOUNDED = new Parallel(true, null);
+  private record Parallel(boolean unset, boolean enabled, Integer cores) {
+    static final Parallel UNSET = new Parallel(true, false, null);
+    static final Parallel SEQUENTIAL = new Parallel(false, false, null);
+    static final Parallel UNBOUNDED = new Parallel(false, true, null);
+
+    static Parallel limited(int cores) {
+      return new Parallel(false, true, cores);
+    }
   }
 
   private static <T> T value(JSONObject json, String key, Class<T> type, T fallback, String message) {
