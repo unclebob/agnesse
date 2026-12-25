@@ -4,10 +4,13 @@ import agnesse.testsystems.TestExecutionException;
 import agnesse.testsystems.TestPage;
 import agnesse.testsystems.TestSystem;
 import agnesse.testrunner.WikiPageIdentity;
+import agnesse.wiki.PathParser;
 import agnesse.wiki.WikiPage;
 
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -31,8 +34,19 @@ public class SuiteTestRun implements TestRun {
 
   public SuiteTestRun(WikiPage suite, List<WikiPage> pages) {
     this.suite = suite;
-    this.pages = List.copyOf(pages);
+    this.pages = uniquePages(pages);
     this.plan = SuitePlan.build(suite, this.pages);
+  }
+
+  private static List<WikiPage> uniquePages(List<WikiPage> pages) {
+    List<WikiPage> unique = new ArrayList<>();
+    Set<String> seen = new LinkedHashSet<>();
+    for (WikiPage page : pages) {
+      if (seen.add(PathParser.render(page.getFullPath()))) {
+        unique.add(page);
+      }
+    }
+    return List.copyOf(unique);
   }
 
   @Override
