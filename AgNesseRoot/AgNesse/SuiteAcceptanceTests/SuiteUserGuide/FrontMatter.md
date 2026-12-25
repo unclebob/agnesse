@@ -6,7 +6,7 @@
 }
 # Front matter
 
-A page file starts with a JSON object. `type` is `test`, `mutant`, `suite`, `static`, or `test-adjunct`. `tags` is an array of strings. Saving the page writes that object from the page properties. A suite may also set `parallel`: omit it or use `false` for sequential execution, `true` for one Slim process per available core, or a positive integer for that many concurrent Slim processes.
+A page file starts with a JSON object. `type` is `test`, `mutant`, `suite`, `static`, or `test-adjunct`. `tags` is an array of strings. Saving the page writes that object from the page properties. A suite may also set `parallel`: omit it or use `null` to leave the setting unset, `false` for sequential execution, `true` for one Slim process per available core, or a positive integer for that many concurrent Slim processes. A root suite with an unset setting runs sequentially. A subsuite with an unset setting inherits its parent's effective mode and core limit. Saving keeps an explicit `false` as `false`.
 
 A test-adjunct page is included into a test (`SetUp`, `TearDown`, `SuiteSetUp`, `SuiteTearDown`, or `ScenarioLibrary`): its tables are Slim tables, and requesting `?test` on it is an error.
 
