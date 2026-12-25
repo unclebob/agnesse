@@ -27,6 +27,7 @@ public class SuiteTestRun implements TestRun {
   private final List<TestRun> active = new CopyOnWriteArrayList<>();
   private volatile boolean stopped;
   private volatile ExecutorService pool;
+  private volatile WorkerSlimPool workers;
 
   public SuiteTestRun(WikiPage suite, List<WikiPage> pages) {
     this.suite = suite;
@@ -43,9 +44,11 @@ public class SuiteTestRun implements TestRun {
     }
     coordinator.announceTotalTestsToRun(new PagesByTestSystem(pages).totalTestsToRun());
     pool = Executors.newFixedThreadPool(mode.coreLimit());
+    workers = new WorkerSlimPool(mode.coreLimit());
     try {
-      execute(plan, mode, coordinator, new Semaphore(mode.coreLimit()));
+      execute(plan, mode, workers.coordinator(coordinator), new Semaphore(mode.coreLimit()));
     } finally {
+      shutdownWorkers();
       shutdownPool();
     }
   }
@@ -65,6 +68,10 @@ public class SuiteTestRun implements TestRun {
     if (current != null) {
       current.shutdownNow();
     }
+    WorkerSlimPool currentWorkers = workers;
+    if (currentWorkers != null) {
+      currentWorkers.kill();
+    }
   }
 
   private void execute(SuitePlan.Node node, SuiteParallelism inherited, RunCoordinator coordinator, Semaphore inheritedSlots)
@@ -76,9 +83,11 @@ public class SuiteTestRun implements TestRun {
     SuitePlan.SuiteNode suiteNode = (SuitePlan.SuiteNode) node;
     SuiteParallelism mode = effectiveMode(suiteNode, inherited);
     if (!mode.parallel()) {
+      drainWorkers();
       runExclusive(suiteNode, coordinator);
       return;
     }
+    trimWorkers(mode.coreLimit());
     runParallel(suiteNode, mode, coordinator, inheritedSlots);
   }
 
@@ -118,6 +127,7 @@ public class SuiteTestRun implements TestRun {
     if (isExclusive(child, mode) || child instanceof SuitePlan.SuiteNode) {
       waitFor(running);
       execute(child, mode, coordinator, slots);
+      trimWorkers(mode.coreLimit());
       return;
     }
     running.add(submit(child, coordinator, slots, inheritedSlots));
@@ -138,9 +148,11 @@ public class SuiteTestRun implements TestRun {
           inherited.acquire();
         }
         enterParallel();
+        borrowWorker();
         try {
           execute(child, SuiteParallelism.unbounded(), noWait(coordinator), local);
         } finally {
+          releaseWorker();
           leaveParallel();
           if (inherited != local) {
             inherited.release();
@@ -224,6 +236,42 @@ public class SuiteTestRun implements TestRun {
     }
   }
 
+  private void borrowWorker() throws InterruptedException {
+    WorkerSlimPool current = workers;
+    if (current != null) {
+      current.borrow();
+    }
+  }
+
+  private void releaseWorker() {
+    WorkerSlimPool current = workers;
+    if (current != null) {
+      current.release();
+    }
+  }
+
+  private void drainWorkers() {
+    WorkerSlimPool current = workers;
+    if (current != null) {
+      current.drain();
+    }
+  }
+
+  private void trimWorkers(int limit) {
+    WorkerSlimPool current = workers;
+    if (current != null) {
+      current.trim(limit);
+    }
+  }
+
+  private void shutdownWorkers() {
+    WorkerSlimPool current = workers;
+    workers = null;
+    if (current != null) {
+      current.drain();
+    }
+  }
+
   private void shutdownPool() {
     ExecutorService current = pool;
     if (current == null) {
@@ -250,6 +298,7 @@ public class SuiteTestRun implements TestRun {
       @Override public int announceTestStarted() { return coordinator.announceTestStarted(); }
       @Override public void waitForNoTestsInProgress() { }
       @Override public void reportException(Exception e) { coordinator.reportException(e); }
+      @Override public boolean recoverFromTestSystemCrash() { return coordinator.recoverFromTestSystemCrash(); }
     };
   }
 }
