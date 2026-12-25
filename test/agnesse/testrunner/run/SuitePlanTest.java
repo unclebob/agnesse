@@ -55,6 +55,17 @@ public class SuitePlanTest {
   }
 
   @Test
+  public void aDuplicateCrossReferenceIsPlacedOnce() {
+    WikiPage suite = page(root, "SuitePlan", "Suite");
+    WikiPage xref = page(root, "TestXref", "Test");
+
+    SuitePlan.SuiteNode plan = (SuitePlan.SuiteNode) SuitePlan.build(suite, List.of(xref, xref));
+
+    assertEquals(1, plan.pages().size());
+    assertEquals("TestXref", plan.pages().get(0).getName());
+  }
+
+  @Test
   public void anUnsetNestedSuiteKeepsAnUnsetMode() {
     WikiPage suite = page(root, "SuitePlan", "Suite");
     PageData data = suite.getData();

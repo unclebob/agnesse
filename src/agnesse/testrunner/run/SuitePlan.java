@@ -47,8 +47,10 @@ public final class SuitePlan {
       }
     }
     for (WikiPage page : pages) {
-      if (!placed.contains(path(page))) {
+      String candidate = path(page);
+      if (!placed.contains(candidate)) {
         children.add(new TestNode(page));
+        placed.add(candidate);
       }
     }
     return new SuiteNode(suite, SuiteParallelism.from(suite), children);
