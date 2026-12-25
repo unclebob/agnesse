@@ -406,7 +406,7 @@ public final class FrontMatter {
     }
     try {
       return Parallel.limited(coresOf(Integer.parseInt(stored)));
-    } catch (NumberFormatException e) {
+    } catch (IllegalArgumentException e) {
       return Parallel.UNSET;
     }
   }
