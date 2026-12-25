@@ -237,6 +237,17 @@ public class FrontMatterTest {
     assertNull(omittedMatter.parallelAttribute());
     assertFalse(sequentialMatter.parallelUnset());
     assertEquals("false", sequentialMatter.parallelAttribute());
+
+    PageData limited = new PageData("suite\n", suiteProperties());
+    limited.setAttribute(WikiPageProperty.PARALLEL, "4");
+    PageData unbounded = new PageData("suite\n", suiteProperties());
+    unbounded.setAttribute(WikiPageProperty.PARALLEL, "true");
+    PageData invalid = new PageData("suite\n", suiteProperties());
+    invalid.setAttribute(WikiPageProperty.PARALLEL, "nope");
+
+    assertEquals("4", FrontMatter.from(limited).parallelAttribute());
+    assertEquals("true", FrontMatter.from(unbounded).parallelAttribute());
+    assertTrue(FrontMatter.from(invalid).parallelUnset());
   }
 
   @Test

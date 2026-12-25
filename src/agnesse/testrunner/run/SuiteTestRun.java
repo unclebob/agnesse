@@ -74,18 +74,29 @@ public class SuiteTestRun implements TestRun {
       return;
     }
     SuitePlan.SuiteNode suiteNode = (SuitePlan.SuiteNode) node;
-    SuiteParallelism mode = suiteNode.page() == suite
-      ? suiteNode.mode()
-      : suiteNode.mode().under(inherited);
+    SuiteParallelism mode = effectiveMode(suiteNode, inherited);
     if (!mode.parallel()) {
-      enterSequential();
-      try {
-        runSequential(suiteNode.pages(), coordinator, false);
-      } finally {
-        leaveSequential();
-      }
+      runExclusive(suiteNode, coordinator);
       return;
     }
+    runParallel(suiteNode, mode, coordinator, inheritedSlots);
+  }
+
+  private SuiteParallelism effectiveMode(SuitePlan.SuiteNode suiteNode, SuiteParallelism inherited) {
+    return suiteNode.page() == suite ? suiteNode.mode() : suiteNode.mode().under(inherited);
+  }
+
+  private void runExclusive(SuitePlan.SuiteNode suiteNode, RunCoordinator coordinator) throws TestExecutionException {
+    enterSequential();
+    try {
+      runSequential(suiteNode.pages(), coordinator, false);
+    } finally {
+      leaveSequential();
+    }
+  }
+
+  private void runParallel(SuitePlan.SuiteNode suiteNode, SuiteParallelism mode, RunCoordinator coordinator,
+                           Semaphore inheritedSlots) throws TestExecutionException {
     Semaphore slots = new Semaphore(mode.coreLimit());
     List<Future<?>> running = new ArrayList<>();
     try {
@@ -93,21 +104,23 @@ public class SuiteTestRun implements TestRun {
         if (stopped || !coordinator.isNotStopped()) {
           break;
         }
-        if (isExclusive(child, mode)) {
-          waitFor(running);
-          execute(child, mode, coordinator, slots);
-        } else if (child instanceof SuitePlan.SuiteNode) {
-          waitFor(running);
-          execute(child, mode, coordinator, slots);
-        } else {
-          running.add(submit(child, coordinator, slots, inheritedSlots));
-        }
+        schedule(child, mode, coordinator, slots, inheritedSlots, running);
       }
       waitFor(running);
     } catch (InterruptedException e) {
       Thread.currentThread().interrupt();
       throw new TestExecutionException(e);
     }
+  }
+
+  private void schedule(SuitePlan.Node child, SuiteParallelism mode, RunCoordinator coordinator, Semaphore slots,
+                        Semaphore inheritedSlots, List<Future<?>> running) throws InterruptedException, TestExecutionException {
+    if (isExclusive(child, mode) || child instanceof SuitePlan.SuiteNode) {
+      waitFor(running);
+      execute(child, mode, coordinator, slots);
+      return;
+    }
+    running.add(submit(child, coordinator, slots, inheritedSlots));
   }
 
   private boolean isExclusive(SuitePlan.Node child, SuiteParallelism parent) {
